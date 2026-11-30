@@ -19,6 +19,7 @@ struct MainView: View {
                 }
             }
             .padding(M.gap)
+            .ignoresSafeArea(.container, edges: .top)   // une seule ligne : les boutons de fenêtre sont posés dans le panneau
             if model.showInvite { InviteSheet(model: model).transition(.opacity) }
         }
         .animation(M.spring, value: model.showInvite)

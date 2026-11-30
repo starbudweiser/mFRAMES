@@ -41,6 +41,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             w.backgroundColor = Theme.chatNS
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: MainView(model: AppModel.shared))
+            let bar = NSToolbar(); w.toolbar = bar; w.toolbarStyle = .unified; w.titlebarSeparatorStyle = .none   // barre de titre haute (maquette)
+            installTrafficLights(w)
             w.setFrame(NSRect(x: 0, y: 0, width: 1160, height: 720), display: false)
             centerHigh(w)
             window = w
@@ -48,6 +50,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard show else { return }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+    }
+
+    /// Boutons de fenêtre à la place de la maquette : dans le panneau, centres à 24, 44 et 64 px du bord gauche et 30 px du haut,
+    /// sur l'axe de la barre du haut. Le système les replace à chaque mise en page : on les recale.
+    private func installTrafficLights(_ w: NSWindow) {
+        let nc = NotificationCenter.default
+        for n in [NSWindow.didResizeNotification, NSWindow.didBecomeKeyNotification, NSWindow.didResignKeyNotification, NSWindow.didBecomeMainNotification, NSWindow.didExitFullScreenNotification, NSWindow.didDeminiaturizeNotification] {
+            nc.addObserver(forName: n, object: w, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.placeTrafficLights(); DispatchQueue.main.async { self?.placeTrafficLights() } }
+            }
+        }
+        nc.addObserver(forName: NSWindow.willEnterFullScreenNotification, object: w, queue: .main) { n in
+            MainActor.assumeIsolated { (n.object as? NSWindow)?.toolbar?.isVisible = false }
+        }
+        nc.addObserver(forName: NSWindow.willExitFullScreenNotification, object: w, queue: .main) { n in
+            MainActor.assumeIsolated { (n.object as? NSWindow)?.toolbar?.isVisible = true }
+        }
+        DispatchQueue.main.async { [weak self] in self?.placeTrafficLights() }
+    }
+
+    func placeTrafficLights() {
+        guard let w = window, !w.styleMask.contains(.fullScreen) else { return }
+        for (i, t) in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton].enumerated() {
+            guard let b = w.standardWindowButton(t), let parent = b.superview else { continue }
+            let c = parent.convert(NSPoint(x: 24 + CGFloat(i) * 20, y: w.frame.height - 30), from: nil)
+            b.setFrameOrigin(NSPoint(x: c.x - b.frame.width / 2, y: c.y - b.frame.height / 2))
+        }
     }
 
     /// Adapte la fenêtre à la taille du média (jamais au-delà de 1920 × 1080 ni de l'écran) ; le média est réduit, jamais agrandi.
