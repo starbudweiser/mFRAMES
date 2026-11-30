@@ -13,7 +13,7 @@ struct MainView: View {
                 VStack(spacing: M.gap) {
                     TopBar(model: model)
                     HStack(spacing: M.gap) {
-                        MediaCard(model: model)
+                        MediaCard(model: model).frame(minWidth: M.mediaMin)
                         CommentsPanel(model: model)
                     }
                 }
@@ -22,7 +22,7 @@ struct MainView: View {
             if model.showInvite { InviteSheet(model: model).transition(.opacity) }
         }
         .animation(M.spring, value: model.showInvite)
-        .frame(minWidth: 900, minHeight: 560)
+        .frame(minWidth: M.minWidth, minHeight: M.minHeight)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             providers.first?.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
                 guard let d = item as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) else { return }
@@ -270,7 +270,7 @@ struct ToolsCapsule: View {
     }
     func tool(_ k: AnnotationKind, _ symbol: String) -> some View {
         Button { model.tool = k } label: { Image(systemName: symbol).font(.system(size: 14, weight: .medium)).frame(width: 34, height: 34)
-            .foregroundStyle(model.tool == k ? Color.white : Color.primary).background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(model.tool == k ? Theme.accent : .clear)) }
+            .foregroundStyle(model.tool == k ? Color.white : Theme.text).background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(model.tool == k ? Theme.accent : .clear)) }
             .buttonStyle(.plain).help(k == .pin ? L.t("tool.pin") : L.t("tool.zone"))
     }
 }
@@ -472,7 +472,7 @@ struct PlayerDock: View {
             scrubber
             HStack(spacing: 4) {
                 (Text(tc(player.time)).font(.system(size: 17, weight: .semibold).monospacedDigit()) + Text("  / \(tc(player.duration))").font(.system(size: 12).monospacedDigit()).foregroundColor(Theme.text2))
-                    .frame(width: 190, alignment: .leading)
+                    .lineLimit(1).frame(width: 150, alignment: .leading)
                 Spacer()
                 tbtn("backward.end.fill", help: "↓  " + L.t("player.prevMarker")) { player.jump(toMarker: false) }
                 tbtn("backward.frame.fill", help: "←") { player.step(frames: -1) }
@@ -615,7 +615,7 @@ struct CommentsPanel: View {
                     .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.orange.opacity(0.14)))
                     .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(Color.orange.opacity(0.55), lineWidth: 1.2))
                 } else {
-                    Text(text).font(.system(size: 13)).foregroundStyle(mine ? Color.white : Color.primary).padding(.horizontal, 13).padding(.vertical, 9)
+                    Text(text).font(.system(size: 13)).foregroundStyle(mine ? Color.white : Theme.text).padding(.horizontal, 13).padding(.vertical, 9)
                         .background(UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: mine ? 10 : 3, bottomTrailingRadius: mine ? 3 : 10, topTrailingRadius: 10, style: .continuous).fill(mine ? Theme.accent : Theme.fill))
                 }
             }

@@ -23,7 +23,7 @@ struct SettingsView: View {
     func tabButton(_ i: Int, _ symbol: String, _ title: String) -> some View {
         Button { tab = i } label: {
             VStack(spacing: 3) { Image(systemName: symbol).font(.system(size: 18)); Text(title).font(.system(size: 11)).lineLimit(1).minimumScaleFactor(0.85).multilineTextAlignment(.center) }
-                .frame(width: 150, height: 52).foregroundStyle(tab == i ? Color.primary : Theme.text2)
+                .frame(width: 150, height: 52).foregroundStyle(tab == i ? Theme.text : Theme.text2)
                 .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(tab == i ? Theme.fill2 : .clear))
         }.buttonStyle(.plain)
     }
@@ -31,7 +31,7 @@ struct SettingsView: View {
     func group<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.text2).padding(.horizontal, 8)
-            VStack(spacing: 0) { content() }.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.fill))
+            VStack(spacing: 0) { content() }.background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.card))
         }
     }
     func row<C: View>(_ symbol: String, _ color: Color, _ title: String, detail: String? = nil, @ViewBuilder _ trailing: () -> C) -> some View {

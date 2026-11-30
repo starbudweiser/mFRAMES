@@ -1,5 +1,5 @@
 /* mFRAMES web — Flat Round Design (clair / sombre selon le navigateur) */
-:root{color-scheme:light dark;--chat:#f5f5f7;--win:#fff;--solid:#fff;--fill:rgba(0,0,0,.06);--fill2:rgba(0,0,0,.1);--sep:rgba(0,0,0,.1);--t:#1d1d1f;--t2:rgba(60,60,67,.64);--acc:#007aff;--grn:#34c759;--org:#c46a00;--red:#ff453a;--brand:#0d9488;--stage:#e6e6ea}
+:root{color-scheme:light dark;--chat:#ece3d0;--win:#f7f1e3;--solid:#f7f1e3;--fill:rgba(43,38,25,.06);--fill2:rgba(43,38,25,.1);--sep:#d6c9ab;--t:#2b2619;--t2:#5c533d;--acc:#007aff;--grn:#34c759;--org:#c46a00;--red:#ff453a;--brand:#0d9488;--stage:#e6dcc4}
 @media (prefers-color-scheme:dark){:root{--chat:#131316;--win:#1c1c1f;--solid:#232327;--fill:rgba(255,255,255,.08);--fill2:rgba(255,255,255,.15);--sep:rgba(255,255,255,.09);--t:#f5f5f7;--t2:rgba(235,235,245,.62);--acc:#0a84ff;--grn:#30d158;--org:#ff9f0a;--brand:#2dd4bf;--stage:#0c0c0e}}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}body{background:var(--chat);color:var(--t);font:13px/1.4 -apple-system,"SF Pro Text",system-ui,sans-serif}

@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if window == nil {
             let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1160, height: 720), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
             w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden
-            w.minSize = NSSize(width: 900, height: 560)
+            w.minSize = NSSize(width: M.minWidth, height: M.minHeight)
             w.backgroundColor = Theme.chatNS
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: MainView(model: AppModel.shared))
@@ -75,6 +75,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let w = window, let v = w.contentView else { exit(2) }
         // laisser SwiftUI composer sa première image
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+            // Essai : MFRAMES_CAPTURE_MIN=1 capture la fenêtre à sa taille minimale.
+            if ProcessInfo.processInfo.environment["MFRAMES_CAPTURE_MIN"] != nil { w.setFrame(NSRect(origin: w.frame.origin, size: w.minSize), display: true) }
             v.frame = NSRect(origin: .zero, size: w.frame.size); print("FENETRE \(Int(w.frame.width))x\(Int(w.frame.height))")
             v.layoutSubtreeIfNeeded()
             guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { exit(3) }
@@ -152,6 +154,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true); settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
+    @objc func openSupport() { if let u = URL(string: "https://github.com/sponsors/starbudweiser") { NSWorkspace.shared.open(u) } }
+
     @objc func showAbout() {
         aboutWindow?.close()
         let info = Bundle.main.infoDictionary ?? [:]
@@ -165,11 +169,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         let icon = NSImageView(image: NSApp.applicationIconImage); icon.translatesAutoresizingMaskIntoConstraints = false
         icon.widthAnchor.constraint(equalToConstant: 84).isActive = true; icon.heightAnchor.constraint(equalToConstant: 84).isActive = true
+        let support = NSButton(title: "", target: self, action: #selector(openSupport))
+        support.isBordered = false
+        support.attributedTitle = NSAttributedString(string: "♥ " + L.t("about.support"), attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.labelColor, .underlineStyle: NSUnderlineStyle.single.rawValue])
         let stack = NSStackView(views: [icon, label("mFRAMES", size: 17, bold: true), label(L.t("about.version", v, b), secondary: true), label(L.t("app.tagline")),
-                                        label("Starbudweiser & Claude Code (Anthropic)", bold: true), label(L.t("about.collection"), secondary: true)])
+                                        label("Starbudweiser & Claude Code (Anthropic)", bold: true), label(L.t("about.collection"), secondary: true), support])
         stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 10; stack.edgeInsets = NSEdgeInsets(top: 34, left: 28, bottom: 28, right: 28)
         let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
         w.contentView = stack; w.isReleasedWhenClosed = false; w.title = ""
+        w.sable()
         w.setContentSize(stack.fittingSize); w.center()
         aboutWindow = w; NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
     }

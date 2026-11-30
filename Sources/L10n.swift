@@ -25,6 +25,7 @@ enum L {
     static let table: [String: [String]] = [
         "app.tagline": ["Review et annotation en direct avec vos clients.", "Live review and annotation with your clients.", "Revisión y anotación en directo con tus clientes.", "Review e annotazioni dal vivo con i tuoi clienti."],
         "about.version": ["Version %@ (%@)", "Version %@ (%@)", "Versión %@ (%@)", "Versione %@ (%@)"],
+        "about.support": ["Soutenir le projet", "Support the project", "Apoyar el proyecto", "Sostieni il progetto"],
         "about.collection": ["Fait partie du DESKTOP MAC TOOLKIT", "Part of the DESKTOP MAC TOOLKIT", "Parte del DESKTOP MAC TOOLKIT", "Parte del DESKTOP MAC TOOLKIT"],
         "menu.about": ["À propos de mFRAMES", "About mFRAMES", "Acerca de mFRAMES", "Informazioni su mFRAMES"],
         "menu.settings": ["Réglages…", "Settings…", "Ajustes…", "Impostazioni…"],
