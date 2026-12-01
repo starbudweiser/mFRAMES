@@ -77,8 +77,12 @@ final class Journal {
 
     /// Plus grand numéro d'ordre connu, par auteur.
     func have() -> [String: Int] {
+        lock.lock(); defer { lock.unlock() }
+        var st: OpaquePointer?
+        sqlite3_prepare_v2(db, "SELECT author, MAX(seq) FROM ops GROUP BY author", -1, &st, nil)     // sans rien déchiffrer
+        defer { sqlite3_finalize(st) }
         var h: [String: Int] = [:]
-        for op in all() { h[op.author] = max(h[op.author] ?? 0, op.seq) }
+        while sqlite3_step(st) == SQLITE_ROW { h[String(cString: sqlite3_column_text(st, 0))] = Int(sqlite3_column_int64(st, 1)) }
         return h
     }
 

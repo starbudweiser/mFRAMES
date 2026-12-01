@@ -17,6 +17,8 @@ struct NetworkConfig: Codable, Equatable {
     var listenPort: UInt16 = 0            // 0 : port libre
     var useUPnP: Bool = false             // ouvre un port sur la box : à activer volontairement
     var proxy: String = ""                // http://hôte:port ou socks5://hôte:port
+    var webPort: UInt16 = 0               // port du client navigateur (0 : port libre) ; fixe pour une redirection faite à la main
+    var publicAddress: String = ""        // nom de domaine ou adresse publique du prestataire (vide : trouvée automatiquement)
     var webClient: Bool = true            // serveur web intégré : le client ouvre un lien dans son navigateur, sans rien installer
     var bonjour: Bool { mode == .auto || mode == .lanOnly }
 
@@ -32,8 +34,10 @@ struct NetworkConfig: Codable, Equatable {
         useUPnP = (try? c.decode(Bool.self, forKey: .useUPnP)) ?? false
         proxy = (try? c.decode(String.self, forKey: .proxy)) ?? ""
         webClient = (try? c.decode(Bool.self, forKey: .webClient)) ?? true
+        webPort = (try? c.decode(UInt16.self, forKey: .webPort)) ?? 0
+        publicAddress = (try? c.decode(String.self, forKey: .publicAddress)) ?? ""
     }
-    private enum Keys: String, CodingKey { case mode, rendezvousURL, stunServers, turnServers, listenPort, useUPnP, proxy, webClient }
+    private enum Keys: String, CodingKey { case mode, rendezvousURL, stunServers, turnServers, listenPort, useUPnP, proxy, webClient, webPort, publicAddress }
 
     static func load(dir: URL) -> NetworkConfig {
         guard let d = try? Data(contentsOf: dir.appendingPathComponent("network.json")), let c = try? JSON.decoder.decode(NetworkConfig.self, from: d) else { return NetworkConfig() }

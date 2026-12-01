@@ -120,6 +120,42 @@ enum SelfTest {
 
         client.stop(); host.stop()
         _ = wait(1) { false }
+
+        // 11. cloisonnement : le client invité sur un projet ne voit ni ne modifie les autres
+        let ph = ReviewStore(dir: tmp.appendingPathComponent("ph"), authorName: "Stéphan", keyService: "test")
+        let pc = ReviewStore(dir: tmp.appendingPathComponent("pc"), authorName: "Marie", keyService: "test")
+        let open = UUID(), hidden = UUID(), mine = UUID()
+        let seen = ph.addAnnotation(versionID: open, x: 0.1, y: 0.1, text: "projet partagé")
+        let secret = ph.addAnnotation(versionID: hidden, x: 0.1, y: 0.1, text: "autre client")
+        let ownClient = pc.addAnnotation(versionID: mine, x: 0.1, y: 0.1, text: "projet personnel du client")
+        let inv2 = Invitation.new()
+        let h2 = SessionEngine(role: .host, store: ph, invitation: inv2), c2 = SessionEngine(role: .client, store: pc, invitation: inv2)
+        h2.restrictToShared = true; c2.restrictToShared = true
+        h2.projectsProvider = { [ProjectInfo(id: UUID(), name: "Partagé", client: "", kind: .image, versions: [VersionInfo(id: open, number: 1, date: Date(), file: nil)])] }
+        _ = try? h2.startHosting(port: 0, bonjour: false)
+        _ = wait { h2.invitation.port != nil }
+        c2.connect(host: "127.0.0.1", port: h2.invitation.port ?? 0)
+        check(wait { pc.annotations[seen.id] != nil }, "le client reçoit les retours du projet partagé")
+        let a4 = pc.addAnnotation(versionID: open, x: 0.2, y: 0.2, text: "du client")
+        let intrusion = pc.addAnnotation(versionID: hidden, x: 0.3, y: 0.3, text: "écriture hors partage")
+        let live = ph.addAnnotation(versionID: hidden, x: 0.3, y: 0.3, text: "en direct, autre client")
+        check(wait { ph.annotations[a4.id] != nil }, "son retour sur le projet partagé arrive")
+        _ = wait(1) { false }
+        check(pc.annotations[secret.id] == nil && pc.annotations[live.id] == nil, "les retours des autres projets ne partent jamais chez le client")
+        check(ph.annotations[intrusion.id] == nil, "le client ne peut rien écrire hors du projet partagé")
+        check(ph.annotations[ownClient.id] == nil, "les projets personnels du client ne partent pas chez le prestataire")
+        c2.stop(); h2.stop(); _ = wait(1) { false }
+
+        // 12. données hostiles venues de l'autre côté
+        var evil = seen; evil.id = UUID(); evil.time = 1e300; evil.lamport = Int.max
+        let evilOp = Op(id: UUID(), author: "x", seq: 1, lamport: Int.max, kind: .annotation, payload: (try? JSON.encoder.encode(evil)) ?? Data())
+        check(ph.receive([evilOp]).isEmpty, "une opération aux valeurs démesurées est refusée")
+        let trap = FileOffer(versionID: UUID(), name: "../../../evil.sh", size: 10, sha256: String(repeating: "0", count: 64), chunkSize: SessionEngine.chunkSize)
+        check(cache.final(trap).deletingLastPathComponent().standardizedFileURL == cache.dir.standardizedFileURL, "un nom de fichier piégé reste dans le cache")
+        check(!FileOffer(versionID: UUID(), name: "a", size: 10, sha256: String(repeating: "0", count: 64), chunkSize: 0).isValid, "une offre aux tailles absurdes est refusée")
+        var parser = WSParser(); parser.feed(Data([0x82, 0xff, 0x80, 0, 0, 0, 0, 0, 0, 5, 0, 0, 0, 0]))
+        if case .invalid? = parser.next() { check(true, "une longueur WebSocket hostile est refusée sans plantage") } else { check(false, "longueur WebSocket hostile") }
+        check(Address.isPrivate("100.72.1.1") && Address.isPrivate("192.168.1.2") && !Address.isPrivate("82.64.10.1") && Address.parsePublic("https://review.exemple.fr:8443/x")?.port == 8443 && Address.parsePublic("a b") == nil, "adresses privées, partagées et publiques reconnues")
         try? FileManager.default.removeItem(at: tmp)
         print(failures == 0 ? "TOUT PASSE" : "\(failures) ÉCHEC(S)")
         return failures == 0 ? 0 : 1
@@ -296,6 +332,8 @@ extension SelfTest {
         setenv("MFRAMES_DATA_DIR", tmp.path, 1)
         let model = AppModel.shared
         DemoData.load(into: model)
+        // Essai d'un autre média (vidéo, PDF) : MFRAMES_DEMO_MEDIA=chemin.
+        if let media = ProcessInfo.processInfo.environment["MFRAMES_DEMO_MEDIA"] { model.addProject(url: URL(fileURLWithPath: media)) }
         model.startHosting()
         _ = wait(5) { model.invitation?.webPort != nil && model.invitation?.port != nil && model.invitation?.host != nil }
         guard let inv = model.invitation, inv.webPort != nil else { print("ÉCHEC : pas de serveur web"); return 1 }
@@ -365,12 +403,36 @@ extension SelfTest {
 }
 
 extension SelfTest {
+    /// `--selftest-remote` : session réelle avec ouverture de port sur la vraie box, lien Internet, puis fermeture et vérification qu'aucun port ne reste ouvert. À lancer sur demande seulement.
+    @MainActor static func runRemote() -> Int32 {
+        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-remote-\(UUID().uuidString)")
+        setenv("MFRAMES_DATA_DIR", tmp.path, 1)
+        let model = AppModel.shared
+        DemoData.load(into: model)
+        model.network.useUPnP = true
+        model.invite()
+        check(wait(30) { model.remote != .searching }, "la recherche de l'accès à distance se termine")
+        guard case .open(let host, let port) = model.remote, let tcp = model.invitation?.port else { print("  --  accès distant : \(model.remote)"); model.stopSession(quitting: true); return 1 }
+        let g = UPnP.discover()
+        check(g.map { UPnP.hasMapping($0, port: port) && UPnP.hasMapping($0, port: tcp) } == true, "la box redirige le port du navigateur et celui de l'app cliente")
+        check(!Address.isPrivate(host) && model.inviteLink?.hasPrefix("http://\(host):\(port)/#") == true, "le lien navigateur contient l'adresse publique")
+        model.inviteRemote = false
+        check(model.inviteLink?.contains(host) == false, "le lien « réseau local » garde l'adresse locale")
+        check(model.invitation?.link.contains("ph=") == true, "le lien de l'app cliente contient l'adresse publique")
+        model.stopSession(quitting: true)
+        check(g.map { !UPnP.hasMapping($0, port: port) && !UPnP.hasMapping($0, port: tcp) } == true, "à la fin de la session, plus aucun port ouvert")
+        try? FileManager.default.removeItem(at: tmp)
+        print(failures == 0 ? "TOUT PASSE" : "\(failures) ÉCHEC(S)")
+        return failures == 0 ? 0 : 1
+    }
+
     /// `--join-demo "<lien mframes://…>"` : rejoint une session `--web-demo` d'un autre processus ou d'un autre Mac, vérifie la réception (retours, copie du proxy), envoie une annotation.
     @MainActor static func runJoinDemo(link: String) -> Int32 {
         setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
         let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-join-\(UUID().uuidString)")
         setenv("MFRAMES_DATA_DIR", tmp.path, 1)
-        UserDefaults.standard.set("Essai deux Mac", forKey: "authorName")
+        UserDefaults.standard.setVolatileDomain(["authorName": "Essai deux Mac"], forName: UserDefaults.argumentDomain)     // sans rien écrire dans les préférences
         let model = AppModel.shared
         guard Invitation(link: link) != nil else { print("  ÉCHEC  lien invalide"); return 1 }
         model.join(link: link)

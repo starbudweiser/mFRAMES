@@ -4,7 +4,7 @@ import ServiceManagement
 
 struct SettingsView: View {
     @ObservedObject var model: AppModel
-    @State private var tab = 0
+    @State var tab = 0
     @State private var iconMode = IconMode.current
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @AppStorage("authorName") private var authorName = NSFullUserName()
@@ -37,7 +37,7 @@ struct SettingsView: View {
     func row<C: View>(_ symbol: String, _ color: Color, _ title: String, detail: String? = nil, @ViewBuilder _ trailing: () -> C) -> some View {
         HStack(spacing: 12) {
             Image(systemName: symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(.white).frame(width: 28, height: 28).background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(color))
-            VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 13, weight: .medium)); if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.text2) } }
+            VStack(alignment: .leading, spacing: 1) { Text(title).font(.system(size: 13, weight: .medium)); if let detail { Text(detail).font(.system(size: 12)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true) } }
             Spacer(minLength: 12); trailing()
         }.padding(.horizontal, 14).padding(.vertical, 8).frame(minHeight: 44)
     }
@@ -99,7 +99,7 @@ struct SettingsView: View {
                 }
             }
             group(L.t("net.rendezvous")) {
-                row("antenna.radiowaves.left.and.right", Color(hex: 0x5e5ce6), L.t("net.rendezvous"), detail: L.t("net.rendezvous.help")) { TextField("wss://…", text: $model.network.rendezvousURL).textFieldStyle(.roundedBorder).frame(width: 230) }
+                row("antenna.radiowaves.left.and.right", Color(hex: 0x5e5ce6), L.t("net.rendezvous"), detail: L.t("net.rendezvous.help")) { TextField(L.t("net.rendezvous.placeholder"), text: $model.network.rendezvousURL).textFieldStyle(.roundedBorder).frame(width: 230) }
                 Divider().padding(.leading, 54)
                 row("arrow.triangle.swap", Color(hex: 0x30b0c7), L.t("net.stun"), detail: L.t("net.stun.help")) {
                     TextField("stun:…", text: Binding(get: { model.network.stunServers.joined(separator: ", ") }, set: { model.network.stunServers = $0.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } })).textFieldStyle(.roundedBorder).frame(width: 230)
@@ -110,8 +110,15 @@ struct SettingsView: View {
                 row("number", Color(hex: 0xff453a), L.t("net.port"), detail: L.t("net.port.help")) {
                     TextField("0", value: $model.network.listenPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90)
                 }
+            }
+            group(L.t("net.remote")) {
+                row("arrow.up.right.square", Color(hex: 0x0a84ff), L.t("net.upnp"), detail: L.t("net.upnp.help")) { Toggle("", isOn: $model.network.useUPnP).toggleStyle(.switch).labelsHidden() }
                 Divider().padding(.leading, 54)
-                row("arrow.up.right.square", Color(hex: 0x0a84ff), L.t("net.upnp")) { Toggle("", isOn: $model.network.useUPnP).toggleStyle(.switch).labelsHidden() }
+                row("safari", Color(hex: 0x30d158), L.t("net.webPort"), detail: L.t("net.port.help")) {
+                    TextField("0", value: $model.network.webPort, format: .number.grouping(.never)).textFieldStyle(.roundedBorder).frame(width: 90)
+                }
+                Divider().padding(.leading, 54)
+                row("globe", Color(hex: 0x5e5ce6), L.t("net.public"), detail: L.t("net.public.help")) { TextField("", text: $model.network.publicAddress).textFieldStyle(.roundedBorder).frame(width: 210) }
             }
             group(L.t("cache.title")) {
                 row("internaldrive", Color(hex: 0x30b0c7), L.t("cache.limit"), detail: L.t("cache.limit.help")) {
@@ -120,6 +127,6 @@ struct SettingsView: View {
                 Divider().padding(.leading, 54)
                 row("trash", Color(hex: 0xff453a), L.t("cache.clear.title")) { Button(L.t("cache.clear")) { model.clearLocalCopy() }.buttonStyle(PillButtonStyle()) }
             }
-        }.onDisappear { model.saveNetwork() }
+        }.onChange(of: model.network) { _ in model.saveNetwork() }      // la fenêtre reste en mémoire : enregistrer à chaque changement
     }
 }

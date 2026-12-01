@@ -25,6 +25,7 @@ struct MainView: View {
         .animation(M.spring, value: model.showInvite)
         .tint(Theme.accent)
         .frame(minWidth: M.minWidth, minHeight: M.minHeight)
+        .alert(model.sessionError ?? "", isPresented: Binding(get: { model.sessionError != nil }, set: { if !$0 { model.sessionError = nil } })) { Button("OK", role: .cancel) {} }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             providers.first?.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
                 guard let d = item as? Data, let u = URL(dataRepresentation: d, relativeTo: nil) else { return }
@@ -74,7 +75,7 @@ struct ProjectPanel: View {
                                         let open = model.store.annotations(for: v.id).filter { $0.status == .open }.count
                                         HStack(spacing: 8) {
                                             Text("V\(v.number)").font(.system(size: 12, weight: .semibold).monospacedDigit())
-                                            Text(v.date.formatted(.relative(presentation: .named))).font(.system(size: 11.5)).foregroundStyle(Theme.text2).lineLimit(1)
+                                            Text(v.date.formatted(Date.RelativeFormatStyle(presentation: .named, locale: L.locale))).font(.system(size: 11.5)).foregroundStyle(Theme.text2).lineLimit(1)
                                             Spacer()
                                             if open > 0 { Text("\(open)").font(.system(size: 11, weight: .semibold)).foregroundStyle(Theme.orange) }
                                         }
@@ -158,15 +159,15 @@ struct TopBar: View {
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 0) {
-                Image(systemName: "chevron.left").frame(width: 32, height: 30)
-                Image(systemName: "chevron.right").frame(width: 32, height: 30).foregroundStyle(Theme.text3)
+                versionStep("chevron.left", -1, L.t("version.previous"))
+                versionStep("chevron.right", 1, L.t("version.next"))
             }.font(.system(size: 13, weight: .medium)).padding(.horizontal, 6).frame(height: 36).surface(radius: 10)
             if let p = model.project {
                 HStack(spacing: 10) {
                     KindTile(kind: p.kind, size: 28)
                     VStack(alignment: .leading, spacing: 0) {
                         Text("\(p.name) · V\(model.version?.number ?? 1)").font(.system(size: 13, weight: .semibold)).lineLimit(1)
-                        Text(p.client.isEmpty ? p.kind.rawValue : p.client).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1)
+                        Text(p.client.isEmpty ? L.t("kind.\(p.kind.rawValue)") : p.client).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1)
                     }
                 }.padding(.leading, 8).padding(.trailing, 18).frame(height: M.barHeight).surface(radius: 12)
             }
@@ -174,19 +175,33 @@ struct TopBar: View {
             if let v = model.version, model.session?.role == .client, let f = model.transfers[v.id] {
                 HStack(spacing: 8) {
                     Image(systemName: f >= 1 ? "checkmark.circle.fill" : "arrow.down.circle").foregroundStyle(f >= 1 ? Theme.green : Theme.accentText).font(.system(size: 13))
-                    Text(L.t("cache.local", Int(f * 100))).font(.system(size: 12.5, weight: .medium))
-                }.padding(.horizontal, 14).frame(height: 36).surface(radius: 10)
+                    Text(f >= 1 ? L.t("cache.done") : "\(Int(f * 100)) %").font(.system(size: 12.5, weight: .medium).monospacedDigit()).lineLimit(1)
+                }.padding(.horizontal, 14).frame(height: 36).fixedSize().surface(radius: 10).help(L.t("cache.local", Int(f * 100)))
             }
             SessionCapsule(model: model)
             if model.session != nil {
                 Button { model.follow.toggle(); if model.follow { model.broadcastCursor() } } label: {
-                    HStack(spacing: 8) { Image(systemName: "scope").font(.system(size: 12)); Text(L.t("session.follow")); Toggle("", isOn: $model.follow).toggleStyle(.switch).labelsHidden().scaleEffect(0.7).frame(width: 34) }
-                }.buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).padding(.horizontal, 14).frame(height: 36).surface(radius: 10)
+                    HStack(spacing: 6) { Image(systemName: "scope").font(.system(size: 12)); Text(L.t("session.follow")).lineLimit(1); Toggle("", isOn: $model.follow).toggleStyle(.switch).labelsHidden().scaleEffect(0.7).frame(width: 34) }
+                }.buttonStyle(.plain).font(.system(size: 12.5, weight: .medium)).padding(.horizontal, 12).frame(height: 36).fixedSize().surface(radius: 10).help(L.t("session.follow"))
             }
-            Button { model.showInvite = true; model.startHosting() } label: { Label(L.t("session.invite"), systemImage: "person.crop.circle.badge.plus") }
-                .buttonStyle(PillButtonStyle(prominent: true, height: 36))
+            if model.session?.role == .client {
+                Button { model.stopSession() } label: { Label(L.t("session.leave"), systemImage: "rectangle.portrait.and.arrow.right").lineLimit(1) }
+                    .buttonStyle(PillButtonStyle(height: 36)).fixedSize()
+            } else {
+                Button { model.invite() } label: { Label(L.t("session.invite"), systemImage: "person.crop.circle.badge.plus").lineLimit(1) }
+                    .buttonStyle(PillButtonStyle(prominent: true, height: 36)).fixedSize()
+                    .disabled(model.version?.path.isEmpty != false)
+                    .opacity(model.version?.path.isEmpty != false ? 0.5 : 1)
+            }
         }
         .frame(height: M.barHeight)
+    }
+
+    func versionStep(_ symbol: String, _ step: Int, _ help: String) -> some View {
+        let list = (model.project?.versions ?? []).sorted { $0.number < $1.number }
+        let target: ProjectVersion? = list.firstIndex { $0.id == model.version?.id }.flatMap { list.indices.contains($0 + step) ? list[$0 + step] : nil }
+        return Button { if let t = target { model.selectedVersionID = t.id } } label: { Image(systemName: symbol).frame(width: 32, height: 30).contentShape(Rectangle()) }
+            .buttonStyle(.plain).foregroundStyle(target == nil ? Theme.text3 : Theme.text).disabled(target == nil).help(help)
     }
 }
 
@@ -196,8 +211,8 @@ struct SessionCapsule: View {
         switch model.sessionState {
         case .idle: nil
         case .listening: (L.t("session.listening"), Theme.text2)
-        case .connecting: (L.t("session.listening"), Theme.text2)
-        case .connected: (L.t("session.connected", model.peer?.name ?? "?"), Theme.green)
+        case .connecting: (L.t("session.connecting"), Theme.text2)
+        case .connected: model.peer.map { (L.t("session.connected", $0.name), Theme.green) } ?? (L.t("session.listening"), Theme.text2)
         case .reconnecting(let n): (L.t("session.reconnecting", n), Theme.orange)
         case .refused: (L.t("session.offline"), Theme.red)
         }
@@ -205,7 +220,7 @@ struct SessionCapsule: View {
     var body: some View {
         if let (t, c) = text {
             HStack(spacing: 8) {
-                if let p = model.peer { Avatar(name: p.name, index: abs(p.authorID.hashValue) % 6, size: 22) }
+                if let p = model.peer { Avatar(name: p.name, index: ReviewStore.colorIndex(p.authorID), size: 22) }
                 Circle().fill(c).frame(width: 8, height: 8)
                 Text(t).font(.system(size: 12.5, weight: .medium)).lineLimit(1)
             }.padding(.horizontal, 14).frame(height: 36).surface(radius: 10)
@@ -240,8 +255,10 @@ struct MediaCard: View {
         .clipShape(RoundedRectangle(cornerRadius: M.cardRadius, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: M.cardRadius, style: .continuous).strokeBorder(Theme.sep, lineWidth: 0.5) }
         .onChange(of: model.version?.id) { _ in
-            if let v = model.version, model.project?.kind == .video { player.load(path: v.mediaPath) }
+            if model.page != 0, model.session?.role != .client { model.page = 0 }
+            player.load(path: model.project?.kind == .video ? model.version?.mediaPath ?? "" : "")      // une vidéo quittée ne continue pas à jouer
             fitToMedia()
+            model.broadcastCursor()
         }
         .onReceive(player.$naturalSize) { fitToMedia(video: $0) }   // @Published émet avant la mise à jour : on prend la valeur reçue
         .onAppear { if let v = model.version, model.project?.kind == .video { player.load(path: v.mediaPath) }; fitToMedia() }
@@ -293,11 +310,8 @@ struct MediaSurface: View {
         return CGRect(x: (size.width - w) / 2, y: (size.height - h) / 2, width: w, height: h)
     }
 
-    var image: NSImage? {
-        if model.isPDF(version) { _ = model.page; return model.pdfImage() }
-        return project.kind == .image || project.kind == .design ? NSImage(contentsOfFile: version.mediaPath) : nil
-    }
-    var contentSize: CGSize {
+    var image: NSImage? { model.mediaImage(version, kind: project.kind) }
+    func contentSize(_ image: NSImage?) -> CGSize {
         if let i = image { return i.size }
         if let s = player.player.currentItem?.presentationSize, s.width > 0 { return s }
         return CGSize(width: 16, height: 9)
@@ -305,7 +319,8 @@ struct MediaSurface: View {
 
     var body: some View {
         GeometryReader { g in
-            let r = fit(g.size, content: contentSize)
+            let image = self.image
+            let r = fit(g.size, content: contentSize(image))
             ZStack(alignment: .topLeading) {
                 if project.kind == .video { VideoLayerView(player: player.player).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
                 else if let i = image { Image(nsImage: i).resizable().frame(width: r.width, height: r.height).clipShape(RoundedRectangle(cornerRadius: 6)).offset(x: r.minX, y: r.minY) }
@@ -323,8 +338,8 @@ struct MediaSurface: View {
                     }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
                 // annotations
-                let all = model.store.annotations(for: version.id)
-                let list = all.map { (model.store.number(of: $0), $0) }.filter { model.isPDF(version) ? ($0.1.page ?? 0) == model.page : true }
+                let all = model.store.annotations(for: version.id), numbers = model.store.numbers(for: version.id)
+                let list = all.map { (numbers[$0.id] ?? 0, $0) }.filter { model.isPDF(version) ? ($0.1.page ?? 0) == model.page : true }
                 ForEach(list, id: \.1.id) { n, a in
                     if project.kind != .video || a.time == nil || player.frame(of: player.time) == player.frame(of: a.time ?? 0) {   // l'épingle n'est visible que sur l'image exacte de son instant
                         marker(n, a, in: r)
@@ -391,6 +406,8 @@ final class PlayerKeys {
     func install(_ p: PlayerController) {
         remove()
         monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { e in
+            // seulement dans la fenêtre principale (jamais dans les réglages ou une boîte de dialogue), et pas sous la feuille d'invitation
+            if MainActor.assumeIsolated({ e.window !== AppDelegate.shared?.window || AppModel.shared.showInvite }) { return e }
             if let t = NSApp.keyWindow?.firstResponder as? NSText, !t.string.isEmpty { return e }   // on tape un commentaire : les touches lui reviennent
             if !e.modifierFlags.intersection([.command, .option, .control]).isEmpty { return e }
             switch e.keyCode {
@@ -437,7 +454,7 @@ struct PlayerDock: View {
                     Capsule().fill(a.status == .resolved ? Theme.green : Theme.orange).frame(width: 3, height: 16).offset(x: x - 1.5)
                         .onTapGesture { model.selectedAnnotation = a.id; player.seek(a.time ?? 0) }
                 }
-                Capsule().fill(.white).frame(width: 3, height: 22).shadow(color: .black.opacity(0.35), radius: 2).offset(x: w * f - 1.5)
+                Capsule().fill(Theme.text).frame(width: 3, height: 22).shadow(color: .black.opacity(0.35), radius: 2).offset(x: w * f - 1.5)
                 if let hx = hoverX {
                     Text(tc(Double(hx / w) * player.duration)).font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 3).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.8)))
@@ -511,7 +528,8 @@ struct CommentsPanel: View {
         var lamport: Int { switch self { case .annotation(_, let a): a.lamport; case .message(let m): m.lamport } } }
     var items: [Item] {
         guard let v = model.version else { return [] }
-        let a = model.store.annotations(for: v.id).map { Item.annotation(model.store.number(of: $0), $0) }
+        let numbers = model.store.numbers(for: v.id)
+        let a = model.store.annotations(for: v.id).map { Item.annotation(numbers[$0.id] ?? 0, $0) }
         let m = model.store.messages(for: v.id).map { Item.message($0) }
         return (a + m).sorted { $0.lamport < $1.lamport }
     }
@@ -523,7 +541,7 @@ struct CommentsPanel: View {
                 Text(L.t("comments.title")).font(.system(size: 15, weight: .bold)).lineLimit(1).layoutPriority(1)
                 if let v = model.version { StatusPill(text: "\(model.store.annotations(for: v.id).filter { $0.status == .open }.count)", color: Theme.accentText).lineLimit(1).fixedSize().help(L.t("comments.open", model.store.annotations(for: v.id).filter { $0.status == .open }.count)) }
                 Spacer()
-                if let v = model.version {
+                if let v = model.version, !model.isRemoteProject {
                     let sent = model.lastSentLamport(v.id) >= (model.store.annotations(for: v.id).map(\.lamport).max() ?? 0) && model.submissions.contains { $0.versionID == v.id }
                     Button { model.sendToAgent() } label: { Label(sent ? L.t("comments.sent") : L.t("comments.send"), systemImage: sent ? "checkmark" : "paperplane.fill").font(.system(size: 12, weight: .semibold)) }
                         .buttonStyle(SendButtonStyle(sent: sent)).fixedSize().layoutPriority(2).help(L.t("comments.sendHelp"))
@@ -650,22 +668,48 @@ struct CommentsPanel: View {
 struct InviteSheet: View {
     @ObservedObject var model: AppModel
     @State private var copied = false
-    func qr(_ s: String) -> NSImage {
+    static let context = CIContext()
+    func qr(_ s: String) -> NSImage? {
         let f = CIFilter.qrCodeGenerator(); f.message = Data(s.utf8); f.correctionLevel = "M"
-        let img = f.outputImage!.transformed(by: CGAffineTransform(scaleX: 8, y: 8))
-        let rep = NSCIImageRep(ciImage: img); let n = NSImage(size: rep.size); n.addRepresentation(rep); return n
+        guard let img = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)), let cg = Self.context.createCGImage(img, from: img.extent) else { return nil }
+        return NSImage(cgImage: cg, size: img.extent.size)
     }
+    func copy(_ s: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s, forType: .string); copied = true }
+
+    /// Où ce lien fonctionne : la pastille dit clairement si un client à distance peut l'utiliser.
+    var access: (String, String, Color) {
+        if model.remote == .searching { return ("hourglass", L.t("remote.searching"), Theme.text2) }
+        if model.remote.web != nil || (!model.inviteWeb && model.invitation?.relay != nil) {
+            if model.inviteWeb, !model.inviteRemote { return ("house", L.t("remote.lanChosen"), Theme.text2) }
+            if case .manual = model.remote { return ("globe", L.t("remote.manual"), Theme.green) }
+            return ("globe", model.inviteWeb ? L.t("remote.open") : L.t("remote.openApp"), Theme.green)
+        }
+        let why: String = switch model.remote {
+        case .disabled: L.t("remote.disabled")
+        case .shared: L.t("remote.shared")
+        case .failed: L.t("remote.failed")
+        default: L.t("remote.localMode")
+        }
+        return ("exclamationmark.triangle.fill", why, Theme.orange)
+    }
+
     var body: some View {
         ZStack {
             Color.black.opacity(0.34).ignoresSafeArea().onTapGesture { close() }
-            VStack(alignment: .leading, spacing: 16) {
-                HStack { Text(L.t("invite.title")).font(.system(size: 19, weight: .bold)); Spacer(); if let p = model.project { StatusPill(text: p.name, color: Theme.accentText) } }
-                if let inv = model.invitation {
-                    Picker("", selection: $model.inviteWeb) { Text(L.t("invite.browser")).tag(true); Text(L.t("invite.app")).tag(false) }
-                        .pickerStyle(.segmented).labelsHidden().frame(width: 260).frame(maxWidth: .infinity, alignment: .leading).disabled(inv.webPort == nil)
-                    let shown = (model.inviteWeb && inv.webPort != nil) ? inv.webLink(host: inv.host ?? "localhost") : inv.link
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 12) { Text(L.t("invite.title")).font(.system(size: 19, weight: .bold)).lineLimit(1).fixedSize(); Spacer(); if let p = model.project { StatusPill(text: p.name, color: Theme.accentText).lineLimit(1) } }
+                Text(L.t("invite.scope")).font(.system(size: 12)).foregroundStyle(Theme.text2).fixedSize(horizontal: false, vertical: true)
+                if let inv = model.invitation, let shown = model.inviteLink {
+                    HStack(spacing: 10) {
+                        Picker("", selection: $model.inviteWeb) { Text(L.t("invite.browser")).tag(true); Text(L.t("invite.app")).tag(false) }
+                            .pickerStyle(.segmented).labelsHidden().fixedSize().disabled(inv.webPort == nil)
+                        Spacer()
+                        if model.inviteWeb, model.remote.web != nil {
+                            Picker("", selection: $model.inviteRemote) { Text(L.t("invite.internet")).tag(true); Text(L.t("invite.lan")).tag(false) }.pickerStyle(.segmented).labelsHidden().fixedSize()
+                        }
+                    }
                     HStack(alignment: .center, spacing: 22) {
-                        Image(nsImage: qr(shown)).interpolation(.none).resizable().frame(width: 132, height: 132).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(.white))
+                        if let code = qr(shown) { Image(nsImage: code).interpolation(.none).resizable().frame(width: 132, height: 132).padding(10).background(RoundedRectangle(cornerRadius: 12).fill(.white)) }
                         VStack(alignment: .leading, spacing: 10) {
                             Text(L.t("invite.code")).font(.system(size: 12)).foregroundStyle(Theme.text2)
                             HStack(spacing: 8) {
@@ -674,22 +718,34 @@ struct InviteSheet: View {
                                 }
                             }
                             HStack {
-                                Text(shown).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle)
+                                Text(shown).font(.system(size: 11)).foregroundStyle(Theme.text2).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                                 Spacer()
-                                Button { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(shown, forType: .string); copied = true } label: { Image(systemName: copied ? "checkmark" : "link").font(.system(size: 12)) }.buttonStyle(.plain)
+                                Button { copy(shown) } label: { Image(systemName: copied ? "checkmark" : "doc.on.doc").font(.system(size: 12)) }.buttonStyle(.plain).help(L.t("invite.copy"))
                             }.padding(.horizontal, 14).frame(height: 38).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.fill))
                         }
                     }
+                    let a = access
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: a.0).font(.system(size: 12, weight: .semibold)).foregroundStyle(a.2).frame(width: 18, height: 16)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(a.1).font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                            if model.remote == .disabled { Button(L.t("remote.enable")) { model.network.useUPnP = true; model.saveNetwork(); model.restartDiscovery() }.buttonStyle(PillButtonStyle(action: true, height: 28)) }
+                            if model.remote == .failed { Button(L.t("remote.retry")) { model.restartDiscovery() }.buttonStyle(PillButtonStyle(height: 28)) }
+                        }
+                        Spacer(minLength: 0)
+                    }.padding(12).background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(a.2.opacity(0.12)))
                 }
                 HStack(spacing: 8) {
                     SessionCapsuleInline(model: model)
                     Spacer()
-                    Button(L.t("invite.cancel")) { model.stopSession(); close() }.buttonStyle(PillButtonStyle(height: 40))
-                    Button(L.t("invite.copy")) { if let i = model.invitation { let l = (model.inviteWeb && i.webPort != nil) ? i.webLink(host: i.host ?? "localhost") : i.link; NSPasteboard.general.clearContents(); NSPasteboard.general.setString(l, forType: .string); copied = true } }.buttonStyle(PillButtonStyle(prominent: true, height: 40))
+                    Button(L.t("invite.stop")) { model.stopSession(); close() }.buttonStyle(PillButtonStyle(height: 40))
+                    Button(L.t("invite.close")) { close() }.buttonStyle(PillButtonStyle(height: 40)).keyboardShortcut(.cancelAction)
+                    Button(copied ? L.t("invite.copied") : L.t("invite.copy")) { if let l = model.inviteLink { copy(l) } }.buttonStyle(PillButtonStyle(prominent: true, height: 40))
                 }
             }
-            .padding(EdgeInsets(top: 26, leading: 28, bottom: 22, trailing: 28)).frame(width: 660).surface(radius: M.sheetRadius, floating: true)
+            .padding(EdgeInsets(top: 24, leading: 28, bottom: 22, trailing: 28)).frame(width: 660).surface(radius: M.sheetRadius, floating: true)
         }
+        .onChange(of: model.inviteLink) { _ in copied = false }
     }
     func close() { model.showInvite = false }
 }

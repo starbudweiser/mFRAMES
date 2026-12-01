@@ -4,6 +4,8 @@
 
 **mFRAMES** is a native macOS app for live review and annotation between a provider and their client: video, photos, PDF and layouts, design mockups. Both sides work together in real time over an end-to-end encrypted direct connection, with no hosting of the media on a third-party platform. The client needs nothing installed: a link opens the review in any browser.
 
+To reach a client outside your local network, turn on automatic port opening (UPnP) or enter your public address; the invitation window tells you whether the link works from the Internet. The page is then served over plain http, while media and feedback stay encrypted. The client only sees the project they were invited to.
+
 - Authors: Starbudweiser & Claude Code (Anthropic) — MIT License, © 2026 Starbudweiser.
 - Provided as is, without warranty. Part of the **DESKTOP MAC TOOLKIT**.
 - In the app: menu **mFRAMES ▸ About mFRAMES**.
@@ -14,6 +16,7 @@
 
 - **Session en direct** : le prestataire invite son client (code, QR code ou lien) ; annotations, réponses et position de lecture (« Suivez-moi ») circulent en pair-à-pair, chiffrées de bout en bout (AES-GCM, clé dérivée du secret de l'invitation, compteur anti-rejeu).
 - **Client sans installation** : un serveur web intégré sert la page du client ; le secret reste dans le fragment du lien (jamais envoyé au serveur), le chiffrement est le même (WebCrypto, ou JavaScript pur sur une page http du réseau local). Une app cliente peut aussi ouvrir l'invitation (`mframes://…`).
+- **Client à distance** : avec l'ouverture de port (UPnP, à activer), le lien d'invitation porte votre adresse publique et les ports sont refermés à la fin de la session ; une adresse publique ou un nom de domaine peuvent aussi être saisis. Sans accès possible (opérateur à adresse partagée, UPnP refusé), la fenêtre d'invitation le dit. La page est alors servie en http : les médias et les retours restent chiffrés, mais préférez l'app cliente sur un réseau dont vous vous méfiez. Le client ne voit que le projet pour lequel il est invité.
 - **Médias** : vidéo (proxy H.264 720p), images (JPEG ≤ 2560 px), PDF (pages), PSD (aperçu composite) et AI (PDF) ; les proxys passent par blocs de 256 Ko reprenables, avec vérification d'empreinte SHA-256. Les originaux ne quittent jamais le Mac du prestataire.
 - **Copie locale du client** : le client garde le proxy complet (plafond d'espace réglable, effaçable) et continue sa review hors ligne ; tout se synchronise au retour.
 - **Annotations** : épingles et zones, images de la vidéo, pages de PDF, réponses en bulles, statut ouvert / résolu.

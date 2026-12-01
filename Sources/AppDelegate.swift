@@ -7,7 +7,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static var shared: AppDelegate?
     var window: NSWindow?
     var settingsWindow: NSWindow?
-    var aboutWindow: NSWindow?
     let args = CommandLine.arguments
     func arg(_ name: String) -> String? { args.firstIndex(of: name).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : "" } }
 
@@ -19,16 +18,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         buildMenu()
         let silent = args.contains("--silent") || arg("--capture") != nil || arg("--capture-invite") != nil
         UpdateEngine.shared.configure(repo: "mFRAMES", lang: { L.lang == .fr ? "fr" : L.lang == .es ? "es" : L.lang == .it ? "it" : "en" }, brandName: "mFRAMES")
+        UpdateEngine.shared.canInstall = { MainActor.assumeIsolated { AppModel.shared.session == nil } }      // jamais pendant une session en cours
         UpdateEngine.shared.autoInstall = { UserDefaults.standard.bool(forKey: "autoUpdate") }
         if !AppModel.isDev, !silent { UpdateEngine.shared.start() }
         if !silent { Presence.shared.apply() }
-        if let out = arg("--capture-invite") { openMainWindow(show: false); model.showInvite = true; model.startHosting(); capture(to: out, delay: 1.6); return }
+        if let out = arg("--capture-invite") { openMainWindow(show: false); model.invite(); capture(to: out, delay: Double(arg("--delay") ?? "") ?? 7); return }
+        if let out = arg("--capture-settings") { captureSettings(tab: Int(arg("--tab") ?? "") ?? 1, to: out); return }
+        if let link = arg("--join") { model.join(link: link) }      // essais : rejoindre une session au lancement
         if let out = arg("--capture") { openMainWindow(show: false); capture(to: out, delay: Double(arg("--delay") ?? "") ?? 0.8); return }
         if args.contains("--silent") { openMainWindow(show: false); return }
         openMainWindow(show: true)
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
+    /// Quitter ferme la session et retire les ports ouverts sur la box.
+    func applicationWillTerminate(_ n: Notification) { AppModel.shared.stopSession(quitting: true) }
+    /// Lien « mframes://… » cliqué : on demande confirmation avant de rejoindre (une page web peut proposer un tel lien).
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let u = urls.first(where: { $0.scheme == "mframes" }) else { return }
+        openMainWindow(show: true)
+        let a = NSAlert(); a.messageText = L.t("session.join.title"); a.informativeText = L.t("session.join.confirm", Invitation(link: u.absoluteString)?.code ?? "?")
+        a.addButton(withTitle: L.t("session.join.button")); a.addButton(withTitle: L.t("common.cancel"))
+        if a.runModal() == .alertFirstButtonReturn { AppModel.shared.join(link: u.absoluteString) }
+    }
+
+    func captureSettings(tab: Int, to path: String) {
+        let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 580), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
+        w.contentView = NSHostingView(rootView: SettingsView(model: AppModel.shared, tab: tab))
+        window = w
+        capture(to: path, delay: 1.0)
+    }
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows flag: Bool) -> Bool { if !flag { openMainWindow(show: true) }; return true }
 
     // MARK: Fenêtre principale
@@ -111,6 +130,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { exit(3) }
             v.cacheDisplay(in: v.bounds, to: rep)
             if let png = rep.representation(using: .png, properties: [:]) { try? png.write(to: URL(fileURLWithPath: path)); print("OK : \(path)") }
+            AppModel.shared.stopSession(quitting: true)      // jamais de port laissé ouvert sur la box
             exit(0)
         }
     }
@@ -165,7 +185,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc func newProject() { AppModel.shared.chooseFile() }
-    @objc func invite() { AppModel.shared.showInvite = true; AppModel.shared.startHosting(); openMainWindow(show: true) }
+    @objc func invite() { openMainWindow(show: true); AppModel.shared.invite() }
     @objc func joinSession() {
         let a = NSAlert(); a.messageText = L.t("session.join.title"); a.informativeText = L.t("session.join.help")
         let f = NSTextField(frame: NSRect(x: 0, y: 0, width: 360, height: 24)); a.accessoryView = f
@@ -183,33 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true); settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
-    @objc func openSupport() { if let u = URL(string: "https://github.com/sponsors/starbudweiser") { NSWorkspace.shared.open(u) } }
-
-    @objc func showAbout() {
-        aboutWindow?.close()
-        let info = Bundle.main.infoDictionary ?? [:]
-        let v = info["CFBundleShortVersionString"] as? String ?? "?", b = info["CFBundleVersion"] as? String ?? "?"
-        func label(_ s: String, size: CGFloat = 12, bold: Bool = false, secondary: Bool = false) -> NSTextField {
-            let f = NSTextField(wrappingLabelWithString: s); let p = NSMutableParagraphStyle(); p.alignment = .center
-            let a = NSMutableAttributedString(string: s, attributes: [.font: bold ? NSFont.boldSystemFont(ofSize: size) : NSFont.systemFont(ofSize: size), .paragraphStyle: p, .foregroundColor: secondary ? NSColor.secondaryLabelColor : NSColor.labelColor])
-            if let r = s.range(of: "mFRAMES") { a.addAttribute(.foregroundColor, value: Theme.brandNS, range: NSRange(s.index(r.lowerBound, offsetBy: 0) ..< s.index(r.lowerBound, offsetBy: 1), in: s)) }
-            f.attributedStringValue = a; f.alignment = .center; f.preferredMaxLayoutWidth = 300; f.isSelectable = false; f.translatesAutoresizingMaskIntoConstraints = false
-            return f
-        }
-        let icon = NSImageView(image: NSApp.applicationIconImage); icon.translatesAutoresizingMaskIntoConstraints = false
-        icon.widthAnchor.constraint(equalToConstant: 84).isActive = true; icon.heightAnchor.constraint(equalToConstant: 84).isActive = true
-        let support = NSButton(title: "", target: self, action: #selector(openSupport))
-        support.isBordered = false
-        support.attributedTitle = NSAttributedString(string: "♥ " + L.t("about.support"), attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: NSColor.labelColor, .underlineStyle: NSUnderlineStyle.single.rawValue])
-        let stack = NSStackView(views: [icon, label("mFRAMES", size: 17, bold: true), label(L.t("about.version", v, b), secondary: true), label(L.t("app.tagline")),
-                                        label("Starbudweiser & Claude Code (Anthropic)", bold: true), label(L.t("about.collection"), secondary: true), support])
-        stack.orientation = .vertical; stack.alignment = .centerX; stack.spacing = 10; stack.edgeInsets = NSEdgeInsets(top: 34, left: 28, bottom: 28, right: 28)
-        let w = NSWindow(contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        w.contentView = stack; w.isReleasedWhenClosed = false; w.title = ""
-        w.sable()
-        w.setContentSize(stack.fittingSize); w.center()
-        aboutWindow = w; NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
-    }
+    @objc func showAbout() { About.show() }
 }
 
 extension Theme {

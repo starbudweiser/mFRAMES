@@ -12,6 +12,9 @@ enum L {
         return Locale.preferredLanguages.lazy.compactMap { lang(String($0.prefix(2))) }.first ?? .en
     }()
 
+    /// Dates dans la langue de l'interface (et non celle d'un Mac réglé sur une cinquième langue).
+    static var locale: Locale { Locale.preferredLanguages.first.map { String($0.prefix(2)) } == ["fr", "en", "es", "it"][lang.rawValue] ? .current : Locale(identifier: ["fr_FR", "en_US", "es_ES", "it_IT"][lang.rawValue]) }
+
     static func t(_ key: String, _ args: CVarArg...) -> String {
         guard let row = table[key] else { return key }
         let s = row[lang.rawValue]
@@ -26,6 +29,8 @@ enum L {
         "app.tagline": ["Review et annotation en direct avec vos clients.", "Live review and annotation with your clients.", "Revisión y anotación en directo con tus clientes.", "Review e annotazioni dal vivo con i tuoi clienti."],
         "about.version": ["Version %@ (%@)", "Version %@ (%@)", "Versión %@ (%@)", "Versione %@ (%@)"],
         "about.support": ["Soutenir le projet", "Support the project", "Apoyar el proyecto", "Sostieni il progetto"],
+        "about.license": ["Licence MIT. © 2026 Starbudweiser.", "MIT License. © 2026 Starbudweiser.", "Licencia MIT. © 2026 Starbudweiser.", "Licenza MIT. © 2026 Starbudweiser."],
+        "about.disclaimer": ["Fourni en l'état, sans aucune garantie.", "Provided as is, without any warranty.", "Se ofrece tal cual, sin ninguna garantía.", "Fornito così com'è, senza alcuna garanzia."],
         "about.collection": ["Fait partie du DESKTOP MAC TOOLKIT", "Part of the DESKTOP MAC TOOLKIT", "Parte del DESKTOP MAC TOOLKIT", "Parte del DESKTOP MAC TOOLKIT"],
         "menu.about": ["À propos de mFRAMES", "About mFRAMES", "Acerca de mFRAMES", "Informazioni su mFRAMES"],
         "menu.settings": ["Réglages…", "Settings…", "Ajustes…", "Impostazioni…"],
@@ -67,6 +72,42 @@ enum L {
         "session.projectName": ["Session de %@", "Session with %@", "Sesión con %@", "Sessione con %@"],
         "session.projectDefault": ["Session", "Session", "Sesión", "Sessione"],
         "session.offline": ["Hors ligne : vos retours sont conservés.", "Offline: your feedback is kept.", "Sin conexión: tus comentarios se conservan.", "Offline: i tuoi commenti sono conservati."],
+        "invite.noMedia": ["Ajoutez d'abord un fichier au projet : il n'y a rien à montrer.", "Add a file to the project first: there is nothing to show.", "Añade primero un archivo al proyecto: no hay nada que mostrar.", "Aggiungi prima un file al progetto: non c'è nulla da mostrare."],
+        "invite.scope": ["Le client voit ce projet, ses versions et ses retours. Rien d'autre.", "The client sees this project, its versions and its feedback. Nothing else.", "El cliente ve este proyecto, sus versiones y sus comentarios. Nada más.", "Il cliente vede questo progetto, le sue versioni e i suoi commenti. Nient'altro."],
+        "invite.internet": ["Internet", "Internet", "Internet", "Internet"],
+        "invite.lan": ["Réseau local", "Local network", "Red local", "Rete locale"],
+        "invite.stop": ["Arrêter la session", "Stop session", "Detener la sesión", "Termina sessione"],
+        "invite.close": ["Fermer", "Close", "Cerrar", "Chiudi"],
+        "invite.copied": ["Lien copié", "Link copied", "Enlace copiado", "Link copiato"],
+        "remote.searching": ["Recherche de votre adresse publique…", "Looking for your public address…", "Buscando tu dirección pública…", "Ricerca del tuo indirizzo pubblico…"],
+        "remote.open": ["Ce lien fonctionne depuis Internet tant que la session est ouverte. La page est envoyée en http ; les médias et les retours restent chiffrés.", "This link works over the Internet while the session is open. The page is sent over http; media and feedback stay encrypted.", "Este enlace funciona por Internet mientras la sesión está abierta. La página se envía por http; los archivos y comentarios van cifrados.", "Questo link funziona da Internet finché la sessione è aperta. La pagina viaggia in http; file e commenti restano cifrati."],
+        "remote.openApp": ["Ce lien fonctionne depuis Internet tant que la session est ouverte.", "This link works over the Internet while the session is open.", "Este enlace funciona por Internet mientras la sesión está abierta.", "Questo link funziona da Internet finché la sessione è aperta."],
+        "remote.manual": ["Lien avec votre adresse publique : la redirection du port sur la box est à votre charge.", "Link with your public address: forwarding the port on your router is up to you.", "Enlace con tu dirección pública: redirigir el puerto en el router es cosa tuya.", "Link con il tuo indirizzo pubblico: l'inoltro della porta sul router è a tuo carico."],
+        "remote.lanChosen": ["Ce lien ne fonctionne que pour un client sur le même réseau que vous.", "This link only works for a client on the same network as you.", "Este enlace solo funciona para un cliente en tu misma red.", "Questo link funziona solo per un cliente sulla tua stessa rete."],
+        "remote.disabled": ["Réseau local seulement : un client à distance ne pourra pas se connecter. Activez l'ouverture de port sur la box.", "Local network only: a remote client will not be able to connect. Turn on port opening on your router.", "Solo red local: un cliente a distancia no podrá conectarse. Activa la apertura de puertos en el router.", "Solo rete locale: un cliente remoto non potrà collegarsi. Attiva l'apertura della porta sul router."],
+        "remote.shared": ["Réseau local seulement : votre accès Internet partage son adresse (opérateur ou double box). Il faut une adresse IP dédiée ou un relais.", "Local network only: your Internet access shares its address (provider or double router). You need a dedicated IP address or a relay.", "Solo red local: tu acceso a Internet comparte su dirección (operador o doble router). Necesitas una IP propia o un relé.", "Solo rete locale: la tua connessione condivide l'indirizzo (operatore o doppio router). Serve un IP dedicato o un relay."],
+        "remote.failed": ["Réseau local seulement : la box n'a pas ouvert le port (UPnP absent ou refusé).", "Local network only: the router did not open the port (UPnP missing or refused).", "Solo red local: el router no abrió el puerto (UPnP ausente o rechazado).", "Solo rete locale: il router non ha aperto la porta (UPnP assente o rifiutato)."],
+        "remote.localMode": ["Réseau local seulement : un client à distance ne pourra pas utiliser ce lien.", "Local network only: a remote client will not be able to use this link.", "Solo red local: un cliente a distancia no podrá usar este enlace.", "Solo rete locale: un cliente remoto non potrà usare questo link."],
+        "remote.enable": ["Activer l'ouverture de port", "Turn on port opening", "Activar la apertura de puertos", "Attiva l'apertura della porta"],
+        "remote.retry": ["Réessayer", "Try again", "Reintentar", "Riprova"],
+        "session.connecting": ["Connexion…", "Connecting…", "Conectando…", "Connessione…"],
+        "session.leave": ["Quitter", "Leave", "Salir", "Esci"],
+        "session.badLink": ["Ce lien n'est pas une invitation mFRAMES utilisable. Collez le lien « App cliente » reçu de votre prestataire.", "This link is not a usable mFRAMES invitation. Paste the “Client app” link you received.", "Este enlace no es una invitación de mFRAMES válida. Pega el enlace «App cliente» recibido.", "Questo link non è un invito mFRAMES utilizzabile. Incolla il link «App cliente» ricevuto."],
+        "session.portBusy": ["Impossible d'ouvrir la session : le port %d est déjà utilisé.", "Could not open the session: port %d is already in use.", "No se puede abrir la sesión: el puerto %d está en uso.", "Impossibile aprire la sessione: la porta %d è già in uso."],
+        "session.join.confirm": ["Rejoindre la session %@ ? N'acceptez que si ce lien vient de votre prestataire.", "Join session %@? Accept only if this link comes from your provider.", "¿Unirse a la sesión %@? Acepta solo si el enlace viene de tu proveedor.", "Unirsi alla sessione %@? Accetta solo se il link arriva dal tuo fornitore."],
+        "version.previous": ["Version précédente", "Previous version", "Versión anterior", "Versione precedente"],
+        "version.next": ["Version suivante", "Next version", "Versión siguiente", "Versione successiva"],
+        "kind.video": ["Vidéo", "Video", "Vídeo", "Video"],
+        "kind.image": ["Image", "Image", "Imagen", "Immagine"],
+        "kind.pdf": ["PDF", "PDF", "PDF", "PDF"],
+        "kind.design": ["Maquette", "Design file", "Maqueta", "Bozzetto"],
+        "cache.done": ["Copie locale", "Local copy", "Copia local", "Copia locale"],
+        "net.remote": ["Client à distance", "Remote client", "Cliente a distancia", "Cliente remoto"],
+        "net.upnp.help": ["Ouvre un port sur la box le temps de la session", "Opens a router port for the length of the session", "Abre un puerto en el router durante la sesión", "Apre una porta sul router per la durata della sessione"],
+        "net.webPort": ["Port du navigateur", "Browser port", "Puerto del navegador", "Porta del browser"],
+        "net.public": ["Adresse publique", "Public address", "Dirección pública", "Indirizzo pubblico"],
+        "net.public.help": ["Votre nom de domaine ; vide : trouvée seule", "Your domain name; empty: found automatically", "Tu nombre de dominio; vacío: automática", "Il tuo dominio; vuoto: automatico"],
+        "net.rendezvous.placeholder": ["serveur:7766", "server:7766", "servidor:7766", "server:7766"],
         "invite.title": ["Inviter un client", "Invite a client", "Invitar a un cliente", "Invita un cliente"],
         "invite.code": ["Code de session", "Session code", "Código de sesión", "Codice di sessione"],
         "invite.copy": ["Copier le lien", "Copy link", "Copiar enlace", "Copia link"],

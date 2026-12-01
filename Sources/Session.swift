@@ -24,6 +24,10 @@ struct FileOffer: Codable, Equatable {
     var size: Int
     var sha256: String
     var chunkSize: Int
+    var fps: Double? = nil      // vidéo : images par seconde (timecodes du client)
+
+    /// Une offre vient d'une autre machine : tailles et empreinte plausibles seulement (jamais de division par zéro ni de fichier sans fin).
+    var isValid: Bool { chunkSize == SessionEngine.chunkSize && size > 0 && size <= 50_000_000_000 && sha256.count == 64 && !name.isEmpty }
 }
 struct VersionInfo: Codable, Equatable { var id: UUID; var number: Int; var date: Date; var file: FileOffer? }
 struct ProjectInfo: Codable, Equatable { var id: UUID; var name: String; var client: String; var kind: MediaKind; var versions: [VersionInfo] }
@@ -46,9 +50,9 @@ struct Invitation: Equatable {
     var webPort: UInt16?        // serveur web de l'hôte (client navigateur)
 
     /// Lien pour le navigateur : le secret reste dans le fragment (#…), que le navigateur n'envoie jamais au serveur.
-    func webLink(host: String) -> String {
+    func webLink(host: String, port: UInt16? = nil) -> String {
         let k = secret.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        return "http://\(host):\(webPort ?? 0)/#c=\(code)&k=\(k)"
+        return "http://\(host):\(port ?? webPort ?? 0)/#c=\(code)&k=\(k)"
     }
 
     /// Salle du relais : empreinte du secret (le relais ne voit jamais le secret).
@@ -95,6 +99,15 @@ final class SecureLink {
     var onClose: (() -> Void)?
     private(set) var closed = false
     private(set) var established = false
+    /// Vrai dès qu'une première trame valide est arrivée : l'autre côté connaît la clé.
+    private(set) var authenticated = false
+    /// Hôte : le « nonce » de la première trame (reçue ou envoyée) ne doit jamais avoir été vu, sinon c'est un rejeu ou un renvoi à l'expéditeur.
+    var isFreshNonce: ((Data) -> Bool)?
+    var noteOwnNonce: ((Data) -> Void)?
+    /// Fichiers en cours d'envoi sur cette liaison (un seul envoi à la fois par fichier).
+    var streaming = Set<UUID>()
+    /// Taille maximale d'une trame : petite tant que l'autre côté n'a pas prouvé qu'il connaît la clé.
+    private var maxFrame: Int { authenticated ? 32 * 1024 * 1024 : 256 * 1024 }
 
     init(_ conn: NWConnection, key: SymmetricKey) { self.conn = conn; self.key = key }
 
@@ -143,6 +156,7 @@ final class SecureLink {
         var n = sendCounter.bigEndian
         plain.append(Data(bytes: &n, count: 8)); plain.append(body)
         guard let sealed = try? AES.GCM.seal(plain, using: key).combined else { return nil }
+        if sendCounter == 1 { noteOwnNonce?(Data(sealed.prefix(12))) }
         if wsParser != nil { return WS.frame(sealed) }
         var len = UInt32(sealed.count).bigEndian
         var f = Data(bytes: &len, count: 4); f.append(sealed)
@@ -153,6 +167,7 @@ final class SecureLink {
     func startWebSocket(leftover: Data, onReady: @escaping () -> Void) {
         wsParser = WSParser()
         established = true
+        // l'état « .ready » est déjà passé (poignée de main HTTP) : seules la panne et la fermeture restent à suivre
         conn.stateUpdateHandler = { [weak self] st in if case .failed = st { self?.close() } else if case .cancelled = st { self?.close() } }
         onReady()
         if !leftover.isEmpty { feedWS(leftover) }
@@ -197,7 +212,7 @@ final class SecureLink {
         conn.receive(minimumIncompleteLength: 4, maximumLength: 4) { [weak self] d, _, _, e in
             guard let self, let d, d.count == 4, e == nil else { self?.close(); return }
             let n = Int(UInt32(bigEndian: d.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }))
-            guard n > 28 + 9, n < 64 * 1024 * 1024 else { self.close(); return }   // taille raisonnable seulement
+            guard n >= 28 + 9, n <= self.maxFrame else { self.close(); return }   // taille raisonnable seulement
             self.receiveBody(n)
         }
     }
@@ -216,6 +231,10 @@ final class SecureLink {
         let type = plain[plain.startIndex]
         let counter = plain[plain.startIndex + 1 ..< plain.startIndex + 9].reduce(UInt64(0)) { $0 << 8 | UInt64($1) }
         guard counter == recvCounter + 1 else { close(); return }
+        if !authenticated {
+            if let fresh = isFreshNonce, !fresh(Data(sealed.prefix(12))) { close(); return }
+            authenticated = true
+        }
         recvCounter = counter
         let body = plain.dropFirst(9)
         if type == 0 {
@@ -244,7 +263,17 @@ final class SessionEngine {
     let role: Role
     let store: ReviewStore
     var invitation: Invitation
-    private let queue = DispatchQueue(label: "mframes.session")
+    /// Fil unique de la session : écoute, serveur web et liaisons y travaillent (aucun accès concurrent aux liaisons).
+    let queue = DispatchQueue(label: "mframes.session")
+    private var previousOnLocalOp: ((Op) -> Void)?
+    private var seenNonces = Set<Data>()
+    static let maxLinks = 24
+    /// Partage limité (l'application) : seuls les retours et fichiers des versions annoncées circulent. Faux dans les essais bruts.
+    var restrictToShared = false
+    private var shared = Set<UUID>()            // versions partagées dans cette session
+    private var sharedKnown = false
+    private var peerHave: [ObjectIdentifier: [String: Int]] = [:]
+    private var pendingOps: [Op] = []           // client : retours arrivés avant la liste des projets
     private var listener: NWListener?
     private var links: [SecureLink] = []
     private var stopped = false
@@ -267,7 +296,8 @@ final class SessionEngine {
     init(role: Role, store: ReviewStore, invitation: Invitation) {
         self.role = role; self.store = store; self.invitation = invitation
         let previous = store.onLocalOp
-        store.onLocalOp = { [weak self] op in previous?(op); self?.broadcast(.ops([op])) }
+        previousOnLocalOp = previous
+        store.onLocalOp = { [weak self] op in previous?(op); self?.share(op) }
     }
 
     /// Réglages réseau : mode, relais, proxy (lus à chaque connexion).
@@ -277,8 +307,12 @@ final class SessionEngine {
     private var candIndex = 0
     private var idleRelay: [SecureLink] = []
 
+    static func tcpParams() -> NWParameters {
+        let t = NWProtocolTCP.Options(); t.enableKeepalive = true; t.keepaliveIdle = 20; t.keepaliveInterval = 5; t.keepaliveCount = 4
+        return NWParameters(tls: nil, tcp: t)
+    }
     private func makeParams() -> NWParameters {
-        let p = NWParameters.tcp
+        let p = SessionEngine.tcpParams()
         if let u = URL(string: config.proxy), let h = u.host, let port = u.port, let pp = NWEndpoint.Port(rawValue: UInt16(port)) {
             let ep = NWEndpoint.hostPort(host: NWEndpoint.Host(h), port: pp)
             let pc = (u.scheme ?? "").hasPrefix("socks") ? ProxyConfiguration(socksv5Proxy: ep) : ProxyConfiguration(httpCONNECTProxy: ep, tlsOptions: nil)
@@ -290,7 +324,24 @@ final class SessionEngine {
 
     private func wire(_ link: SecureLink) {
         link.onWire = { [weak self, weak link] w in if let link { self?.handle(w, from: link) } }
-        link.onChunk = { [weak self] id, i, d in self?.onChunk?(id, i, d) }
+        link.onChunk = { [weak self] id, i, d in if self?.role == .client { self?.onChunk?(id, i, d) } }
+        if role == .host {
+            link.isFreshNonce = { [weak self] n in self?.seenNonces.insert(n).inserted ?? false }
+            link.noteOwnNonce = { [weak self] n in self?.seenNonces.insert(n) }
+        }
+    }
+
+    /// Une liaison entrante qui ne prouve pas rapidement qu'elle connaît la clé est coupée (port exposé à Internet).
+    private func expectAuthentication(_ link: SecureLink) {
+        queue.asyncAfter(deadline: .now() + 15) { [weak link] in if let link, !link.authenticated { link.close() } }
+    }
+
+    /// Liaison perdue (appelé sur le fil de la session).
+    private func drop(_ link: SecureLink) {
+        let was = links.contains { $0 === link }
+        links.removeAll { $0 === link }
+        peerHave[ObjectIdentifier(link)] = nil
+        if was, link.authenticated, !links.contains(where: { $0.authenticated }) { DispatchQueue.main.async { self.onPeerLeft?() } }
     }
 
     // MARK: Hôte
@@ -301,7 +352,7 @@ final class SessionEngine {
         stopped = false
         var listenerOut: NWListener?
         if config.mode != .relayOnly {
-            let l = try NWListener(using: NWParameters.tcp, on: port == 0 ? .any : NWEndpoint.Port(rawValue: port)!)
+            let l = try NWListener(using: SessionEngine.tcpParams(), on: port == 0 ? .any : NWEndpoint.Port(rawValue: port)!)
             if bonjour { l.service = NWListener.Service(name: "mFRAMES-\(invitation.code)", type: "_mframes._tcp") }
             l.newConnectionHandler = { [weak self] c in self?.accept(c) }
             l.stateUpdateHandler = { [weak self, weak l] st in
@@ -312,20 +363,22 @@ final class SessionEngine {
         }
         if config.mode != .lanOnly, config.mode != .directOnly, let r = Relay.parse(config.rendezvousURL) {
             invitation.relay = "\(r.host):\(r.port)"
-            for _ in 0 ..< 2 { openIdleRelay(r) }
+            queue.async { for _ in 0 ..< 2 { self.openIdleRelay(r) } }
             if config.mode == .relayOnly { state = .listening(0) }
         }
         return listenerOut
     }
 
     private func accept(_ c: NWConnection) {
+        guard !stopped, links.count < SessionEngine.maxLinks else { c.cancel(); return }
         let link = SecureLink(c, key: invitation.key)
         wire(link)
         link.onClose = { [weak self, weak link] in
             guard let self, let link else { return }
-            self.queue.async { self.links.removeAll { $0 === link }; DispatchQueue.main.async { self.onPeerLeft?() } }
+            self.queue.async { self.drop(link) }
         }
         links.append(link)
+        expectAuthentication(link)
         link.start(queue: queue) { [weak self, weak link] in if let link { self?.sendHello(on: link) } }
     }
 
@@ -341,27 +394,33 @@ final class SessionEngine {
             self.queue.async {
                 self.idleRelay.removeAll { $0 === link }
                 let wasPaired = link.established && self.links.contains { $0 === link }
-                self.links.removeAll { $0 === link }
-                DispatchQueue.main.async { self.onPeerLeft?() }
+                self.drop(link)
                 if !wasPaired, !link.established { self.queue.asyncAfter(deadline: .now() + 5) { self.openIdleRelay(r) } }   // relais injoignable : nouvelle tentative
             }
         }
         link.startRelay(queue: queue, preamble: "HOST \(invitation.room)\n", expect: "GO\n") { [weak self, weak link] in
             guard let self, let link else { return }
-            self.queue.async { self.idleRelay.removeAll { $0 === link }; self.links.append(link); self.openIdleRelay(r) }
+            self.idleRelay.removeAll { $0 === link }; self.links.append(link); self.openIdleRelay(r)
+            self.expectAuthentication(link)
             self.sendHello(on: link)
+        }
+    }
+
+    private func watch(_ link: SecureLink) {
+        link.onClose = { [weak self, weak link] in
+            guard let self, let link else { return }
+            self.queue.async { self.drop(link) }
         }
     }
 
     /// Hôte : un navigateur s'est connecté au serveur web (WebSocket) ; il parle le même protocole chiffré.
     func adopt(_ link: SecureLink, leftover: Data) {
-        wire(link)
-        link.onClose = { [weak self, weak link] in
-            guard let self, let link else { return }
-            self.queue.async { self.links.removeAll { $0 === link }; DispatchQueue.main.async { self.onPeerLeft?() } }
-        }
-        queue.async {
-            self.links.append(link)
+        queue.async { [self] in
+            guard !stopped, links.count < SessionEngine.maxLinks else { link.conn.cancel(); return }
+            wire(link)
+            watch(link)
+            links.append(link)
+            expectAuthentication(link)
             link.startWebSocket(leftover: leftover) { [weak self, weak link] in if let link { self?.sendHello(on: link) } }
         }
     }
@@ -383,8 +442,8 @@ final class SessionEngine {
     func connect(host: String, port: UInt16) { connect(candidates: [.direct(host, port)]) }
 
     func connect(candidates list: [Candidate]) {
-        stopped = false; candidates = list; candIndex = 0; attempt = 0
-        queue.async { self.startAttempt() }
+        stopped = false
+        queue.async { self.candidates = list; self.candIndex = 0; self.attempt = 0; self.startAttempt() }
     }
 
     private func startAttempt() {
@@ -399,9 +458,7 @@ final class SessionEngine {
         link.onClose = { [weak self, weak link] in
             guard let self, let link else { return }
             self.queue.async {
-                let was = self.links.contains { $0 === link }
-                self.links.removeAll { $0 === link }
-                if was { DispatchQueue.main.async { self.onPeerLeft?() } }
+                self.drop(link)
                 if !link.established { self.candIndex += 1 }          // échec de ce chemin : on essaie le suivant
                 self.scheduleReconnect()
             }
@@ -433,29 +490,78 @@ final class SessionEngine {
         link.send(.hello(Hello(peer: me(), have: have)))
     }
 
+    private func allowed(_ ops: [Op]) -> [Op] { restrictToShared ? ops.filter { op in ReviewStore.versionID(of: op).map { shared.contains($0) } ?? false } : ops }
+
+    /// Envoie à une liaison ce qu'elle n'a pas encore, parmi ce qui est partagé.
+    private func sendMissing(on link: SecureLink, have: [String: Int]) {
+        let missing = allowed(store.journal.ops(after: have))
+        if !missing.isEmpty { link.send(.ops(missing)) }
+    }
+
+    /// Opération locale : envoyée aux liaisons authentifiées, si sa version est partagée.
+    private func share(_ op: Op) {
+        queue.async {
+            guard !self.allowed([op]).isEmpty else { return }
+            for l in self.links where l.authenticated { l.send(.ops([op])) }
+        }
+    }
+
+    private func setShared(_ infos: [ProjectInfo]) -> Set<UUID> {
+        let now = Set(infos.flatMap { $0.versions.map(\.id) })
+        let new = now.subtracting(shared)
+        shared = now; sharedKnown = true
+        return new
+    }
+
+    private func take(_ ops: [Op], from link: SecureLink) {
+        var list = allowed(ops)
+        // personne ne parle au nom du prestataire
+        if role == .host { list.removeAll { $0.author == store.author.id } }
+        guard !list.isEmpty else { return }
+        let fresh = DispatchQueue.main.sync { self.store.receive(list) }
+        // l'hôte relaie aux autres clients
+        if role == .host, !fresh.isEmpty { for l in links where l !== link && l.authenticated { l.send(.ops(fresh)) } }
+    }
+
     private func handle(_ wire: Wire, from link: SecureLink) {
+        guard !stopped else { return }
         switch wire {
-        case .hello(let h):
+        case .hello(var h):
+            h.peer.name = String(h.peer.name.prefix(80))
             // l'autre dit ce qu'il a : on lui envoie le reste (rien si tout y est déjà)
-            let missing = store.journal.ops(after: h.have)
-            if !missing.isEmpty { link.send(.ops(missing)) }
-            if role == .host, let infos = DispatchQueue.main.sync(execute: { self.projectsProvider?() }) { link.send(.projects(infos)) }
+            if role == .host {
+                if let infos = DispatchQueue.main.sync(execute: { self.projectsProvider?() }) { _ = setShared(infos); link.send(.projects(infos)) }
+                sendMissing(on: link, have: h.have)
+            } else if restrictToShared {
+                sharedKnown = false; peerHave[ObjectIdentifier(link)] = h.have     // on attend la liste des projets
+            } else {
+                sendMissing(on: link, have: h.have)
+            }
             attempt = 0
-            DispatchQueue.main.async { self.state = .connected; self.onPeer?(h.peer) }
+            let peer = h.peer
+            DispatchQueue.main.async { self.state = .connected; self.onPeer?(peer) }
         case .ops(let ops):
-            let fresh = DispatchQueue.main.sync { self.store.receive(ops) }
-            // l'hôte relaie aux autres clients
-            if role == .host, !fresh.isEmpty { for l in links where l !== link { l.send(.ops(fresh)) } }
-        case .cursor(let c):
-            DispatchQueue.main.async { self.onCursor?(c) }
-            if role == .host { for l in links where l !== link { l.send(.cursor(c)) } }
+            if role == .client, restrictToShared, !sharedKnown { pendingOps.append(contentsOf: ops); return }
+            take(ops, from: link)
+        case .cursor(var c):
+            guard c.time.isFinite else { return }
+            c.time = min(max(c.time, 0), 1e7); c.page = c.page.map { min(max($0, 0), 1_000_000) }
+            if restrictToShared, let v = c.versionID, !shared.contains(v) { return }
+            let cur = c
+            DispatchQueue.main.async { self.onCursor?(cur) }
+            if role == .host { for l in links where l !== link && l.authenticated { l.send(.cursor(cur)) } }
         case .projects(let infos):
+            guard role == .client else { return }
+            _ = setShared(infos)
             DispatchQueue.main.async { self.onProjects?(infos) }
+            if !pendingOps.isEmpty { let p = pendingOps; pendingOps = []; take(p, from: link) }
+            if let have = peerHave.removeValue(forKey: ObjectIdentifier(link)) { sendMissing(on: link, have: have) }
         case .fileRequest(let r):
-            guard role == .host, let url = DispatchQueue.main.sync(execute: { self.fileProvider?(r.versionID) }) else { return }
+            guard role == .host, !restrictToShared || shared.contains(r.versionID), !link.streaming.contains(r.versionID),
+                  let url = DispatchQueue.main.sync(execute: { self.fileProvider?(r.versionID) }) else { return }
             stream(url: url, version: r.versionID, from: r.fromChunk, on: link)
         case .fileDone(let id):
-            DispatchQueue.main.async { self.onFileDone?(id) }
+            if role == .client { DispatchQueue.main.async { self.onFileDone?(id) } }
         case .bye:
             link.close()
         }
@@ -464,35 +570,52 @@ final class SessionEngine {
     /// Envoie le fichier bloc par bloc, à partir du bloc demandé (reprise), un bloc à la fois pour ne pas saturer la mémoire.
     private func stream(url: URL, version: UUID, from: Int, on link: SecureLink) {
         guard let fh = try? FileHandle(forReadingFrom: url) else { return }
+        let count = ((try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0) / Self.chunkSize + 1
+        link.streaming.insert(version)
         func next(_ index: Int) {
-            guard !link.closed else { try? fh.close(); return }
-            try? fh.seek(toOffset: UInt64(index * Self.chunkSize))
-            guard let d = try? fh.read(upToCount: Self.chunkSize), !d.isEmpty else { try? fh.close(); link.send(.fileDone(version)); return }
+            guard !link.closed, !stopped else { try? fh.close(); return }
+            let d: Data? = autoreleasepool { try? fh.seek(toOffset: UInt64(index * Self.chunkSize)); return try? fh.read(upToCount: Self.chunkSize) }
+            guard let d, !d.isEmpty else { try? fh.close(); link.streaming.remove(version); link.send(.fileDone(version)); return }
             link.sendChunk(version: version, index: index, data: d) { self.queue.async { next(index + 1) } }
         }
-        queue.async { next(max(0, from)) }
+        queue.async { next(min(max(0, from), count)) }
     }
 
-    /// Hôte : annonce à tous les clients les projets et fichiers à jour.
+    /// Hôte : annonce à tous les clients les projets et fichiers à jour (à appeler sur le fil principal).
     func announceProjects() {
-        guard role == .host else { return }
-        let infos = projectsProvider?() ?? []
-        broadcast(.projects(infos))
+        guard role == .host, let infos = projectsProvider?() else { return }
+        queue.async {
+            let new = self.setShared(infos)
+            for l in self.links where l.authenticated {
+                l.send(.projects(infos))
+                if self.restrictToShared, !new.isEmpty {
+                    let ops = self.store.journal.all().filter { op in ReviewStore.versionID(of: op).map { new.contains($0) } ?? false }
+                    if !ops.isEmpty { l.send(.ops(ops)) }
+                }
+            }
+        }
     }
     /// Client : demande un fichier (à partir du bloc `fromChunk`).
     func request(_ r: FileRequest) { broadcast(.fileRequest(r)) }
 
-    func broadcast(_ wire: Wire) { queue.async { for l in self.links { l.send(wire) } } }
-    func send(cursor: Cursor) { broadcast(.cursor(cursor)) }
+    func broadcast(_ wire: Wire) { queue.async { for l in self.links where l.authenticated { l.send(wire) } } }
+    func send(cursor: Cursor) {
+        queue.async {
+            if self.restrictToShared, let v = cursor.versionID, !self.shared.contains(v) { return }
+            for l in self.links where l.authenticated { l.send(.cursor(cursor)) }
+        }
+    }
 
     /// Essais : coupe la liaison comme une panne de réseau ; le client se reconnecte seul.
     func simulateDrop() { queue.async { for l in self.links { l.close() } } }
 
     func stop() {
+        guard !stopped else { return }
         stopped = true
+        store.onLocalOp = previousOnLocalOp
         queue.async {
-            for l in self.links { l.send(.bye) }
-            self.listener?.cancel(); self.browser?.cancel(); for l in self.idleRelay { l.close() }
+            for l in self.links where l.authenticated { l.send(.bye) }
+            self.listener?.cancel(); self.listener = nil; self.browser?.cancel(); for l in self.idleRelay { l.close() }
             self.queue.asyncAfter(deadline: .now() + 0.1) { for l in self.links { l.close() }; self.links.removeAll() }
         }
         state = .idle

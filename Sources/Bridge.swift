@@ -77,6 +77,7 @@ final class Bridge {
 
     private func serve(_ c: NWConnection) {
         c.start(queue: queue)
+        queue.asyncAfter(deadline: .now() + 30) { [weak c] in c?.cancel() }
         read(c, Data())
     }
     private func read(_ c: NWConnection, _ acc: Data) {
@@ -87,6 +88,7 @@ final class Bridge {
             if let r = buf.range(of: Data("\r\n\r\n".utf8)) {
                 let head = String(decoding: buf[..<r.lowerBound], as: UTF8.self)
                 let len = head.lowercased().components(separatedBy: "\r\n").first { $0.hasPrefix("content-length:") }.flatMap { Int($0.dropFirst(15).trimmingCharacters(in: .whitespaces)) } ?? 0
+                if len < 0 || len > 1_000_000 { c.cancel(); return }
                 if buf.count - r.upperBound >= len { self.respond(c, head: head, body: buf[r.upperBound...].prefix(len)); return }
             }
             if done { c.cancel() } else { self.read(c, buf) }
@@ -113,7 +115,7 @@ final class Bridge {
         guard header("Authorization") == "Bearer \(token)" else { return error(c, 401, "jeton manquant ou faux") }
         let comps = URLComponents(string: "http://x" + first[1])
         let path = comps?.path ?? first[1]
-        let q = Dictionary(uniqueKeysWithValues: (comps?.queryItems ?? []).compactMap { i in i.value.map { (i.name, $0) } })
+        let q = Dictionary((comps?.queryItems ?? []).compactMap { i in i.value.map { (i.name, $0) } }, uniquingKeysWith: { a, _ in a })
         let method = first[0]
 
         switch (method, path) {

@@ -11,6 +11,7 @@ final class ReviewStore: ObservableObject {
     @Published private(set) var annotations: [UUID: Annotation] = [:]
     @Published private(set) var messages: [UUID: ChatMessage] = [:]
     @Published var projects: [Project] = []
+    private var born: [UUID: Int] = [:]      // horloge logique à la création de chaque annotation
     private var clock = 0
     private var seq = 0
     /// Appelée pour chaque opération locale (la session l'envoie).
@@ -30,9 +31,34 @@ final class ReviewStore: ObservableObject {
         let idFile = dir.appendingPathComponent("author.id")
         let id = (try? String(contentsOf: idFile, encoding: .utf8)) ?? UUID().uuidString
         try? id.write(to: idFile, atomically: true, encoding: .utf8)
-        author = Author(id: id, name: authorName, colorIndex: abs(id.hashValue) % 6)
+        author = Author(id: id, name: authorName, colorIndex: ReviewStore.colorIndex(id))
         for op in journal.all() { clock = max(clock, op.lamport); if op.author == id { seq = max(seq, op.seq) }; apply(op) }
         if let d = try? Data(contentsOf: dir.appendingPathComponent("projects.json")), let p = try? JSON.decoder.decode([Project].self, from: d) { projects = p }
+    }
+
+    /// Couleur d'une personne, la même d'un lancement à l'autre (`hashValue` change à chaque fois).
+    static func colorIndex(_ id: String) -> Int { Int(id.utf8.reduce(UInt32(2166136261)) { ($0 ^ UInt32($1)) &* 16777619 } % 6) }
+
+    /// Version visée par une opération (nil si la charge est illisible).
+    static func versionID(of op: Op) -> UUID? {
+        struct V: Decodable { var versionID: UUID }
+        return (try? JSON.decoder.decode(V.self, from: op.payload))?.versionID
+    }
+
+    /// Une opération reçue vient d'une autre machine : valeurs bornées, sinon elle est refusée (un nombre démesuré ferait planter l'affichage).
+    static func isSane(_ op: Op) -> Bool {
+        func clock(_ n: Int) -> Bool { n >= 0 && n < 1_000_000_000_000 }
+        func unit(_ v: Double) -> Bool { v.isFinite && v >= -1 && v <= 2 }
+        guard clock(op.lamport), clock(op.seq), op.payload.count <= 200_000, op.author.count <= 100 else { return false }
+        switch op.kind {
+        case .annotation:
+            guard let a = try? JSON.decoder.decode(Annotation.self, from: op.payload) else { return false }
+            return clock(a.lamport) && unit(a.x) && unit(a.y) && unit(a.w) && unit(a.h) && (a.time.map { $0.isFinite && $0 >= 0 && $0 < 1e7 } ?? true)
+                && (a.page.map { $0 >= 0 && $0 < 1_000_000 } ?? true) && a.author.colorIndex >= 0 && a.author.colorIndex < 1000 && a.author.name.count <= 200 && a.text.count <= 20_000
+        case .message:
+            guard let m = try? JSON.decoder.decode(ChatMessage.self, from: op.payload) else { return false }
+            return clock(m.lamport) && m.author.colorIndex >= 0 && m.author.colorIndex < 1000 && m.author.name.count <= 200 && m.text.count <= 20_000
+        }
     }
 
     func saveProjects() {
@@ -78,7 +104,7 @@ final class ReviewStore: ObservableObject {
     @discardableResult
     func receive(_ ops: [Op]) -> [Op] {
         var fresh: [Op] = []
-        for op in ops where journal.append(op) {
+        for op in ops where Self.isSane(op) && journal.append(op) {
             clock = max(clock, op.lamport)
             apply(op)
             fresh.append(op)
@@ -90,6 +116,7 @@ final class ReviewStore: ObservableObject {
         switch op.kind {
         case .annotation:
             guard let a = try? JSON.decoder.decode(Annotation.self, from: op.payload) else { return }
+            born[a.id] = min(born[a.id] ?? a.lamport, a.lamport)
             if let old = annotations[a.id], (old.lamport, old.id.uuidString) >= (a.lamport, a.id.uuidString) { return }   // la plus récente gagne
             annotations[a.id] = a
         case .message:
@@ -104,12 +131,14 @@ final class ReviewStore: ObservableObject {
     func annotations(for versionID: UUID) -> [Annotation] {
         annotations.values.filter { $0.versionID == versionID && !$0.deleted }.sorted { ($0.time ?? 0, $0.lamport, $0.id.uuidString) < ($1.time ?? 0, $1.lamport, $1.id.uuidString) }
     }
-    /// Numéro stable d'une épingle : rang de création dans la version (une nouvelle épingle prend toujours le numéro suivant,
-    /// quel que soit son instant ; seule une suppression referme le trou).
-    func number(of a: Annotation) -> Int {
-        let order = annotations.values.filter { $0.versionID == a.versionID && !$0.deleted }.sorted { ($0.created, $0.id.uuidString) < ($1.created, $1.id.uuidString) }
-        return (order.firstIndex { $0.id == a.id } ?? 0) + 1
+    /// Numéros stables des épingles : rang de création dans la version (une nouvelle épingle prend toujours le numéro suivant,
+    /// quel que soit son instant ; seule une suppression referme le trou). Même seconde : l'horloge logique départage.
+    func numbers(for versionID: UUID) -> [UUID: Int] {
+        let order = annotations.values.filter { $0.versionID == versionID && !$0.deleted }
+            .sorted { (Int($0.created.timeIntervalSince1970), born[$0.id] ?? 0, $0.id.uuidString) < (Int($1.created.timeIntervalSince1970), born[$1.id] ?? 0, $1.id.uuidString) }
+        return Dictionary(uniqueKeysWithValues: order.enumerated().map { ($1.id, $0 + 1) })
     }
+    func number(of a: Annotation) -> Int { numbers(for: a.versionID)[a.id] ?? 1 }
     func messages(for versionID: UUID) -> [ChatMessage] {
         messages.values.filter { $0.versionID == versionID && !$0.deleted }.sorted { ($0.lamport, $0.id.uuidString) < ($1.lamport, $1.id.uuidString) }
     }

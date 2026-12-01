@@ -42,13 +42,32 @@ enum Stun {
         var i = 20
         while i + 4 <= n {
             let type = Int(buf[i]) << 8 | Int(buf[i + 1]), len = Int(buf[i + 2]) << 8 | Int(buf[i + 3])
-            if (type == 0x0020 || type == 0x0001), len >= 8, buf[i + 5] == 0x01 {        // XOR-MAPPED-ADDRESS ou MAPPED-ADDRESS, IPv4
+            if (type == 0x0020 || type == 0x0001), len >= 8, i + 12 <= n, buf[i + 5] == 0x01 {        // XOR-MAPPED-ADDRESS ou MAPPED-ADDRESS, IPv4
                 let mask: [UInt8] = type == 0x0020 ? [0x21, 0x12, 0xA4, 0x42] : [0, 0, 0, 0]
                 return (0 ..< 4).map { String(buf[i + 8 + $0] ^ mask[$0]) }.joined(separator: ".")
             }
             i += 4 + ((len + 3) & ~3)
         }
         return nil
+    }
+}
+
+enum Address {
+    /// Vrai pour une adresse IPv4 qu'Internet ne peut pas joindre : privée, partagée par l'opérateur (CGNAT, 100.64/10), locale.
+    static func isPrivate(_ ip: String) -> Bool {
+        let p = ip.split(separator: ".").compactMap { UInt8($0) }
+        guard p.count == 4 else { return true }
+        return p[0] == 10 || p[0] == 127 || p[0] == 0 || (p[0] == 172 && (16 ... 31).contains(p[1])) || (p[0] == 192 && p[1] == 168)
+            || (p[0] == 100 && (64 ... 127).contains(p[1])) || (p[0] == 169 && p[1] == 254)
+    }
+    /// « https://exemple.fr:8080/ » ou « exemple.fr » → hôte et port éventuel (adresse publique saisie par l'utilisateur).
+    static func parsePublic(_ s: String) -> (host: String, port: UInt16?)? {
+        var t = s.trimmingCharacters(in: .whitespaces)
+        if let r = t.range(of: "://") { t = String(t[r.upperBound...]) }
+        t = String(t.split(separator: "/").first ?? "")
+        let parts = t.split(separator: ":").map(String.init)
+        guard let host = parts.first, !host.isEmpty, host.range(of: "^[A-Za-z0-9.-]+$", options: .regularExpression) != nil, parts.count <= 2 else { return nil }
+        return (host, parts.count == 2 ? UInt16(parts[1]) : nil)
     }
 }
 

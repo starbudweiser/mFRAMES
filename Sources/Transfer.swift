@@ -73,14 +73,17 @@ enum ProxyMaker {
 
     static func offer(for file: URL, versionID: UUID) -> FileOffer? {
         guard let size = (try? file.resourceValues(forKeys: [.fileSizeKey]))?.fileSize else { return nil }
-        return FileOffer(versionID: versionID, name: file.lastPathComponent, size: size, sha256: sha256(file) ?? "", chunkSize: SessionEngine.chunkSize)
+        guard size > 0, let sum = sha256(file) else { return nil }
+        var fps: Double?
+        if file.pathExtension.lowercased() == "mp4", let r = AVURLAsset(url: file).tracks(withMediaType: .video).first?.nominalFrameRate, r > 1 { fps = Double(r) }
+        return FileOffer(versionID: versionID, name: file.lastPathComponent, size: size, sha256: sum, chunkSize: SessionEngine.chunkSize, fps: fps)
     }
 
     static func sha256(_ url: URL) -> String? {
         guard let fh = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? fh.close() }
         var h = SHA256()
-        while let d = try? fh.read(upToCount: 1 << 20), !d.isEmpty { h.update(data: d) }
+        while autoreleasepool(invoking: { () -> Bool in guard let d = try? fh.read(upToCount: 1 << 20), !d.isEmpty else { return false }; h.update(data: d); return true }) {}
         return h.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
@@ -93,7 +96,12 @@ final class ClientCache {
     private let lock = NSLock()
     init(dir: URL) { self.dir = dir.appendingPathComponent("cache"); try? FileManager.default.createDirectory(at: self.dir, withIntermediateDirectories: true) }
 
-    func final(_ offer: FileOffer) -> URL { dir.appendingPathComponent("\(offer.versionID.uuidString)-\(offer.name)") }
+    /// Le nom vient de l'autre machine : seul le dernier élément est gardé, jamais un chemin (aucune écriture hors du cache).
+    func final(_ offer: FileOffer) -> URL {
+        let last = (offer.name as NSString).lastPathComponent.replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "\0", with: "")
+        let ext = String((last as NSString).pathExtension.prefix(10)), base = String((last as NSString).deletingPathExtension.prefix(80))
+        return dir.appendingPathComponent("\(offer.versionID.uuidString)-\(base)" + (ext.isEmpty ? "" : ".\(ext)"))
+    }
     func part(_ id: UUID) -> URL { dir.appendingPathComponent("\(id.uuidString).part") }
     func has(_ offer: FileOffer) -> Bool { (try? final(offer).resourceValues(forKeys: [.fileSizeKey]))?.fileSize == offer.size }
 
@@ -112,9 +120,10 @@ final class ClientCache {
         lock.lock(); defer { lock.unlock() }
         let u = part(offer.versionID)
         if !FileManager.default.fileExists(atPath: u.path) { FileManager.default.createFile(atPath: u.path, contents: nil) }
-        guard index == nextChunkLocked(offer), let fh = try? FileHandle(forWritingTo: u) else { return false }
+        let have = (try? u.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        guard offer.isValid, have + data.count <= offer.size, index == nextChunkLocked(offer), let fh = try? FileHandle(forWritingTo: u) else { return false }
         defer { try? fh.close() }
-        try? fh.seekToEnd(); try? fh.write(contentsOf: data)
+        _ = try? fh.seekToEnd(); try? fh.write(contentsOf: data)
         return true
     }
     private func nextChunkLocked(_ offer: FileOffer) -> Int {

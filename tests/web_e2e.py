@@ -28,9 +28,11 @@ try:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={"width": 1280, "height": 760}, locale="fr-FR")
         page = ctx.new_page()
-        page.on("dialog", lambda d: d.accept("Marie"))
+        def join(pg, name):
+            pg.wait_for_selector("#who:not(.hidden), #app:not(.hidden)", timeout=8000)
+            if pg.is_visible("#who"): pg.fill("#name", name); pg.press("#name", "Enter")
         errors = []; page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(url)
+        page.goto(url); join(page, "Marie")
         page.wait_for_selector("#app:not(.hidden)", timeout=8000)
         page.wait_for_function("document.querySelector('#peername').textContent.includes('Stéphan') || document.querySelector('#peername').textContent.length > 0 && document.querySelector('#peername').textContent !== '…'", timeout=10000)
         wc = page.evaluate("MFCrypto.usingWebCrypto")
@@ -65,8 +67,8 @@ try:
         page.screenshot(path="/tmp/mf/web-client.png")
         check(not errors, "aucune erreur JavaScript" + (f" ({errors[:1]})" if errors else ""))
         # clé fausse
-        page2 = ctx.new_page(); page2.on("dialog", lambda d: d.accept("Intrus"))
-        page2.goto(bad); page2.wait_for_selector("#app:not(.hidden)", timeout=8000); time.sleep(3)
+        page2 = ctx.new_page()
+        page2.goto(bad); join(page2, "Intrus"); page2.wait_for_selector("#app:not(.hidden)", timeout=8000); time.sleep(3)
         check(page2.locator(".pin").count() == 0 and page2.inner_text("#peername") != "Stéphan", "un navigateur sans la bonne clé ne reçoit rien")
         b.close()
 finally:

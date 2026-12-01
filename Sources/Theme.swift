@@ -63,7 +63,7 @@ enum Theme {
     /// Couleur de marque : la lettre minuscule du nom « mFRAMES » (règle « Nom de l'appli »).
     static let brand = dyn(0x2dd4bf, 0x0d9488)
     static let brandNS = NSColor(name: nil) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(srgbRed: 0x2d / 255, green: 0xd4 / 255, blue: 0xbf / 255, alpha: 1) : NSColor(srgbRed: 0x0d / 255, green: 0x94 / 255, blue: 0x88 / 255, alpha: 1) }
-    static let palette: [Color] = [Color(hex: 0x5e5ce6), Color(hex: 0xff9f0a), Color(hex: 0xff453a), Color(hex: 0x30b0c7), Color(hex: 0xbf5af2), Color(hex: 0x30d158)]
+    static let palette: [Color] = [Color(hex: 0x5e5ce6), Color(hex: 0xff9f0a), Color(hex: 0xff453a), Color(hex: 0x30b0c7), Color(hex: 0xbf5af2), Color(hex: 0xd63384)]     // pas de vert : réservé aux retours résolus
     static func person(_ index: Int) -> Color { palette[abs(index) % palette.count] }
 }
 

@@ -26,6 +26,7 @@ if CommandLine.arguments.contains("--dump-wire") {
 }
 if let i = CommandLine.arguments.firstIndex(of: "--web-demo") { exit(MainActor.assumeIsolated { SelfTest.runWebDemo(seconds: Double(CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : "60") ?? 60) }) }
 if let i = CommandLine.arguments.firstIndex(of: "--bridge-demo") { exit(MainActor.assumeIsolated { SelfTest.runBridgeDemo(seconds: Double(CommandLine.arguments.indices.contains(i + 1) ? CommandLine.arguments[i + 1] : "300") ?? 300) }) }
+if CommandLine.arguments.contains("--selftest-remote") { _ = NSApplication.shared; exit(MainActor.assumeIsolated { SelfTest.runRemote() }) }
 if CommandLine.arguments.contains("--selftest-upnp") { exit(SelfTest.runUPnP()) }
 if let i = CommandLine.arguments.firstIndex(of: "--join-demo"), CommandLine.arguments.indices.contains(i + 1) { exit(MainActor.assumeIsolated { SelfTest.runJoinDemo(link: CommandLine.arguments[i + 1]) }) }
 if CommandLine.arguments.contains("--upnp-clean") { if let g = UPnP.discover() { print("redirections mFRAMES supprimées : \(UPnP.removeAllMine(g))") } else { print("aucune box UPnP") }; exit(0) }

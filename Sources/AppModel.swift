@@ -42,8 +42,16 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     private var hostOffers: [UUID: FileOffer] = [:]
     private var requested = Set<UUID>()
     private var web: WebServer?
-    private var upnpMapping: (UPnP.Gateway, UInt16)?
+    private var mappings: PortMappings?
+    private var discovering = false
+    @Published var remote: RemoteAccess = .localOnly      // le client peut-il joindre ce Mac depuis Internet ?
     @Published var inviteWeb = true                       // la feuille d'invitation montre le lien navigateur (sinon le lien de l'app cliente)
+    @Published var inviteRemote = true                    // lien navigateur : adresse Internet (sinon réseau local)
+    @Published var sessionError: String?
+    private(set) var sharedProjectID: UUID?               // hôte : le seul projet visible du client invité
+    private var preparing = Set<UUID>()
+    private var proxyChain: Task<Void, Never>?
+    private var proxyDates: [UUID: Date] = [:]
     var cacheLimitGB: Int { get { let v = UserDefaults.standard.integer(forKey: "cacheLimitGB"); return v == 0 ? 2 : v } set { UserDefaults.standard.set(newValue, forKey: "cacheLimitGB") } }
     private var bag = Set<AnyCancellable>()
 
@@ -162,11 +170,28 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         pdfCache = (path, d); return d
     }
     var pageCount: Int { version.flatMap { isPDF($0) ? pdfDoc($0.mediaPath)?.pageCount : nil } ?? 1 }
-    func pdfImage() -> NSImage? {
-        guard let v = version, isPDF(v), let doc = pdfDoc(v.mediaPath), let pg = doc.page(at: min(page, doc.pageCount - 1)) else { return nil }
-        let r = pg.bounds(for: .mediaBox); let w: CGFloat = 1800
-        return pg.thumbnail(of: NSSize(width: w, height: w * r.height / max(r.width, 1)), for: .mediaBox)
+    /// Image affichée (image, maquette ou page de PDF), gardée en mémoire : jamais relue du disque ni recalculée à chaque redessin.
+    private let images: NSCache<NSString, NSImage> = { let c = NSCache<NSString, NSImage>(); c.countLimit = 6; return c }()
+    func mediaImage(_ v: ProjectVersion, kind: MediaKind) -> NSImage? {
+        let path = v.mediaPath
+        guard !path.isEmpty, kind != .video else { return nil }
+        let pdf = isPDF(v)
+        guard pdf || kind == .image || kind == .design else { return nil }
+        let modified = (try? FileManager.default.attributesOfItem(atPath: path)[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+        let key = "\(path)|\(pdf ? page : 0)|\(modified)" as NSString
+        if let i = images.object(forKey: key) { return i }
+        let image: NSImage?
+        if pdf {
+            if pdfCache?.path == path, pdfCacheDate != modified { pdfCache = nil }
+            pdfCacheDate = modified
+            guard let doc = pdfDoc(path), let pg = doc.page(at: max(0, min(page, doc.pageCount - 1))) else { return nil }
+            let r = pg.bounds(for: .mediaBox); let w: CGFloat = 1800
+            image = pg.thumbnail(of: NSSize(width: w, height: w * r.height / max(r.width, 1)), for: .mediaBox)
+        } else { image = NSImage(contentsOfFile: path) }
+        if let image { images.setObject(image, forKey: key) }
+        return image
     }
+    private var pdfCacheDate: TimeInterval = 0
     func goToPage(_ p: Int) { page = max(0, min(pageCount - 1, p)); broadcastCursor() }
 
     func saveNetwork() { network.save(dir: store.dir) }
@@ -180,7 +205,6 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         let p = Project(id: UUID(), name: url.deletingPathExtension().lastPathComponent, client: "", kind: kind, versions: [v], created: Date())
         store.projects.append(p); store.saveProjects()
         selectedProjectID = p.id; selectedVersionID = v.id
-        if session != nil { prepareProxies() }
     }
 
     func updateProject(_ id: UUID, name: String? = nil, client: String? = nil) {
@@ -191,6 +215,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     }
     /// Retire un projet de la liste ; le fichier d'origine n'est jamais touché.
     func deleteProject(_ id: UUID) {
+        if id == sharedProjectID { stopSession() }
         store.projects.removeAll { $0.id == id }; store.saveProjects()
         if selectedProjectID == id { selectedProjectID = store.projects.first?.id; selectedVersionID = project?.currentVersion?.id }
         objectWillChange.send()
@@ -199,6 +224,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         guard let i = store.projects.firstIndex(where: { $0.id == pid }) else { return }
         if store.projects[i].versions.count <= 1 { deleteProject(pid); return }
         store.projects[i].versions.removeAll { $0.id == vid }; store.saveProjects()
+        if pid == sharedProjectID { session?.announceProjects() }
         if selectedVersionID == vid { selectedVersionID = store.projects[i].currentVersion?.id }
         objectWillChange.send()
     }
@@ -208,7 +234,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         guard var p = project, let i = store.projects.firstIndex(of: p) else { return }
         p.versions.append(ProjectVersion(id: UUID(), number: (p.versions.map(\.number).max() ?? 0) + 1, path: url.path, proxyPath: nil, date: Date()))
         store.projects[i] = p; store.saveProjects(); selectedVersionID = p.versions.last?.id
-        if session != nil { prepareProxies() }
+        if session?.role == .host, p.id == sharedProjectID { prepareProxies() }
     }
 
     func chooseFile() {
@@ -220,92 +246,149 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
 
     // MARK: Session
 
+    /// Ouvre la feuille d'invitation ; une session déjà ouverte pour ce projet est gardée (le client connecté n'est pas coupé).
+    func invite() {
+        guard let p = project, p.versions.contains(where: { !$0.path.isEmpty }) else { sessionError = L.t("invite.noMedia"); return }
+        if session?.role != .host || sharedProjectID != p.id { startHosting() }
+        else if remote != .searching, remote.web == nil { restartDiscovery() }
+        showInvite = session != nil
+    }
+
     func startHosting() {
         stopSession()
-        var inv = Invitation.new()
-        let engine = SessionEngine(role: .host, store: store, invitation: inv)
+        guard let shared = project?.id else { return }
+        sharedProjectID = shared
+        let engine = SessionEngine(role: .host, store: store, invitation: Invitation.new())
         engine.config = network
+        engine.restrictToShared = true
         wire(engine)
+        session = engine
         prepareProxies()
         do {
             try engine.startHosting(port: network.listenPort, bonjour: network.bonjour)
-        } catch { return }
+        } catch {
+            stopSession(); showInvite = false; sessionError = L.t("session.portBusy", Int(network.listenPort)); return
+        }
+        var inv = engine.invitation
+        inv.host = Network.localAddress()
+        remote = network.mode == .auto || network.mode == .directOnly ? .searching : .localOnly
         if network.webClient && network.mode != .relayOnly {
             let w = WebServer(engine: engine, root: WebServer.defaultRoot())
             w.onReady = { [weak self, weak engine] p in DispatchQueue.main.async {
-                guard let self, let engine else { return }
-                engine.invitation.webPort = p; if var i = self.invitation { i.webPort = p; self.invitation = i }
+                guard let self, let engine, self.session === engine else { return }
+                self.invitation?.webPort = p
+                self.discoverRemoteAccess(engine)
             } }
-            try? w.start(); web = w
+            do { try w.start(port: network.webPort) } catch { try? w.start() }
+            web = w
         }
-        inv.host = Network.localAddress(); inv.relay = engine.invitation.relay; inv.webPort = engine.invitation.webPort
-        session = engine; invitation = inv
-        discoverPublicAddress(engine)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self, weak engine] in   // le port est connu après l'ouverture de l'écoute
-            guard let self, let engine else { return }
-            var i = engine.invitation; i.host = Network.localAddress(); i.publicHost = self.invitation?.publicHost; i.webPort = engine.invitation.webPort; self.invitation = i
-        }
+        invitation = inv
     }
 
-    /// Adresse vue d'Internet (UPnP, sinon STUN) : permet au client de se connecter directement hors du réseau local. Sans effet en mode « réseau local » ou « relais seulement ».
-    private func discoverPublicAddress(_ engine: SessionEngine) {
-        guard network.mode == .auto || network.mode == .directOnly else { return }
-        let cfg = network
-        Task.detached(priority: .utility) {
-            var ip: String?
-            if cfg.useUPnP, let g = UPnP.discover() {
-                ip = UPnP.externalIP(g)
-                if let port = engine.invitation.port, let local = Network.localAddress(), ip != nil, UPnP.map(g, port: port, localIP: local, leaseSeconds: 3600) {
-                    await MainActor.run { self.upnpMapping = (g, port) }    // supprimée à la fin de la session
-                }
-            }
-            if ip == nil { for s in cfg.stunServers { if let a = Stun.publicAddress(server: s) { ip = a; break } } }
-            guard let ip else { return }
+    /// Une fois les ports connus : ouverture de la box et adresse publique, pour qu'un client hors du réseau local puisse se connecter.
+    private func discoverRemoteAccess(_ engine: SessionEngine) {
+        guard session === engine, remote == .searching, !discovering else { return }
+        let tcpWanted = network.mode != .relayOnly, webWanted = web != nil
+        let tcp = invitation?.port, webPort = invitation?.webPort
+        guard (!tcpWanted || tcp != nil), (!webWanted || webPort != nil) else { return }
+        discovering = true
+        let m = PortMappings(); mappings = m
+        let request = PortMappings.Request(config: network, sessionPort: tcp, webPort: webPort)
+        Task.detached(priority: .userInitiated) {
+            let (access, publicHost) = m.discover(request)
             await MainActor.run {
-                engine.invitation.publicHost = ip
-                if var i = self.invitation { i.publicHost = ip; self.invitation = i }
+                guard self.session === engine, self.mappings === m else { m.close(); return }
+                self.discovering = false
+                self.remote = access
+                self.invitation?.publicHost = publicHost
             }
         }
     }
 
-    func join(link: String) {
-        guard let inv = Invitation(link: link), (inv.host != nil && inv.port != nil) || inv.relay != nil || Relay.parse(network.rendezvousURL) != nil else { return }
+    func restartDiscovery() {
+        guard let engine = session, engine.role == .host, network.mode == .auto || network.mode == .directOnly else { return }
+        engine.config = network
+        mappings?.close(); mappings = nil; discovering = false; remote = .searching
+        discoverRemoteAccess(engine)
+    }
+
+    /// Lien à envoyer au client, selon les choix de la feuille d'invitation.
+    var inviteLink: String? {
+        guard let i = invitation else { return nil }
+        guard inviteWeb, i.webPort != nil else { return i.link }
+        if inviteRemote, let r = remote.web { return i.webLink(host: r.host, port: r.port) }
+        return i.webLink(host: i.host ?? "localhost")
+    }
+
+    /// Faux (avec un message) si le lien n'est pas une invitation utilisable.
+    @discardableResult func join(link: String) -> Bool {
+        guard let inv = Invitation(link: link), (inv.host != nil && inv.port != nil) || inv.relay != nil || Relay.parse(network.rendezvousURL) != nil else { sessionError = L.t("session.badLink"); return false }
         stopSession()
         let engine = SessionEngine(role: .client, store: store, invitation: inv)
         engine.config = network
+        engine.restrictToShared = true
         wire(engine)
-        engine.connect()
         session = engine; invitation = inv
+        engine.connect()
+        return true
     }
 
     private func wire(_ e: SessionEngine) {
-        e.onState = { [weak self] s in self?.sessionState = s }
-        e.onPeer = { [weak self] p in self?.peer = p; self?.ensureRemoteProject() }
-        e.onPeerLeft = { [weak self] in self?.peer = nil; self?.requested.removeAll() }
+        e.onState = { [weak self, weak e] s in
+            guard let self, let e, self.session === e else { return }
+            self.sessionState = s
+            if e.role == .host, case .listening(let port) = s, port != 0 { self.invitation?.port = port; self.discoverRemoteAccess(e) }
+        }
+        e.onPeer = { [weak self, weak e] p in
+            guard let self, let e, self.session === e else { return }
+            self.peer = p
+            if e.role == .host { DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { self.broadcastCursor() } }   // le client rejoint l'endroit affiché
+        }
+        e.onPeerLeft = { [weak self, weak e] in guard let self, self.session === e else { return }; self.peer = nil; self.requested.removeAll() }
         e.projectsProvider = { [weak self] in self?.projectInfos() ?? [] }
         e.fileProvider = { [weak self] id in self?.hostProxies[id] }
         e.onProjects = { [weak self] infos in self?.receive(projects: infos) }
         e.onChunk = { [weak self] id, index, data in self?.receive(chunk: index, data: data, version: id) }
         e.onFileDone = { [weak self] id in self?.finishFile(id) }
-        e.onCursor = { [weak self] c in guard let self, self.follow else { return }; if let pg = c.page, pg != self.page { self.page = pg }; self.player.apply(cursor: c) }
+        e.onCursor = { [weak self] c in
+            guard let self, self.follow else { return }
+            if let id = c.versionID, id != self.version?.id {
+                guard let p = self.projects.first(where: { $0.versions.contains { $0.id == id } }) else { return }
+                self.selectedProjectID = p.id; self.selectedVersionID = id
+            }
+            if let pg = c.page, pg != self.page { self.page = max(0, min(self.pageCount - 1, pg)) }
+            self.player.apply(cursor: c)
+        }
         player.onPlayState = { [weak self] in self?.broadcastCursor() }
     }
 
     // MARK: Transfert des médias (proxys)
 
-    /// Hôte : fabrique les proxys manquants (en arrière-plan) puis les annonce aux clients.
+    /// Hôte : fabrique les proxys manquants du projet partagé, un à la fois (en arrière-plan), puis les annonce aux clients.
     func prepareProxies() {
-        for p in projects { for v in p.versions where !v.path.isEmpty && hostOffers[v.id] == nil {
-            let project = p, version = v, store = self.store
-            Task.detached(priority: .utility) {
-                guard let url = await ProxyMaker.make(project: project, version: version, store: store), let offer = ProxyMaker.offer(for: url, versionID: version.id) else { return }
-                await MainActor.run { self.hostProxies[version.id] = url; self.hostOffers[version.id] = offer; self.session?.announceProjects() }
+        guard let p = projects.first(where: { $0.id == sharedProjectID }) else { return }
+        for v in p.versions where !v.path.isEmpty && !preparing.contains(v.id) {
+            let modified = (try? URL(fileURLWithPath: v.path).resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            if hostOffers[v.id] != nil, proxyDates[v.id] == modified { continue }
+            preparing.insert(v.id)
+            let project = p, version = v, store = self.store, previous = proxyChain
+            proxyChain = Task.detached(priority: .utility) {
+                await previous?.value
+                let url = await ProxyMaker.make(project: project, version: version, store: store)
+                let offer = url.flatMap { ProxyMaker.offer(for: $0, versionID: version.id) }
+                await MainActor.run {
+                    self.preparing.remove(version.id)
+                    guard let url, let offer else { return }
+                    self.hostProxies[version.id] = url; self.hostOffers[version.id] = offer; self.proxyDates[version.id] = modified
+                    self.session?.announceProjects()
+                }
             }
-        } }
+        }
+        session?.announceProjects()
     }
 
     func projectInfos() -> [ProjectInfo] {
-        projects.filter { $0.versions.contains { !$0.path.isEmpty } }.map { p in
+        projects.filter { $0.id == sharedProjectID }.map { p in
             ProjectInfo(id: p.id, name: p.name, client: p.client, kind: p.kind, versions: p.versions.map { VersionInfo(id: $0.id, number: $0.number, date: $0.date, file: hostOffers[$0.id]) })
         }
     }
@@ -316,7 +399,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
             var versions: [ProjectVersion] = []
             for v in info.versions {
                 var local = ProjectVersion(id: v.id, number: v.number, path: "", proxyPath: nil, date: v.date)
-                if let offer = v.file {
+                if let offer = v.file, offer.isValid, offer.versionID == v.id {
                     offers.set(offer)
                     if cache.has(offer) { local.proxyPath = cache.final(offer).path; transfers[v.id] = 1 }
                     else {
@@ -339,21 +422,32 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         let real = Set(store.projects.flatMap { $0.versions.map(\.id) })
         store.projects.removeAll { p in p.name.hasPrefix("Session") && p.versions.count == 1 && infos.contains { $0.versions.contains { $0.id == p.versions[0].id } } && !infos.contains { $0.id == p.id } && real.contains(p.versions[0].id) && store.projects.filter { $0.versions.contains { $0.id == p.versions[0].id } }.count > 1 }
         store.saveProjects()
+        // à l'arrivée dans une session, le projet partagé est affiché
+        if let first = infos.first, !infos.contains(where: { $0.id == selectedProjectID }) { selectedProjectID = first.id; selectedVersionID = nil }
         if selectedProjectID == nil || project == nil { selectedProjectID = store.projects.first?.id }
-        if selectedVersionID == nil || version == nil { selectedVersionID = project?.currentVersion?.id }
+        if selectedVersionID == nil || version == nil || project?.versions.contains(where: { $0.id == selectedVersionID }) != true { selectedVersionID = project?.currentVersion?.id }
+        if let v = version, project?.kind == .video, !v.mediaPath.isEmpty, player.player.currentItem == nil { player.load(path: v.mediaPath) }
     }
 
     /// Un bloc reçu (fil de la session) : écrit dans le cache, avancement mis à jour sur le fil principal.
     func receive(chunk index: Int, data: Data, version id: UUID) {
         guard let offer = offers.get(id) else { return }
         cache.write(chunk: index, data: data, for: offer)
-        let f = Double(cache.bytesHave(offer)) / Double(max(offer.size, 1))
-        DispatchQueue.main.async { self.transfers[id] = f }
+        // l'interface n'est redessinée qu'à chaque pour cent, pas à chaque bloc reçu
+        let have = cache.bytesHave(offer), size = max(offer.size, 1)
+        if have * 100 / size != (have - data.count) * 100 / size { let f = Double(have) / Double(size); DispatchQueue.main.async { self.transfers[id] = f } }
     }
 
     func finishFile(_ id: UUID) {
         guard let offer = offers.get(id) else { return }
-        guard let url = cache.complete(offer) else {      // empreinte fausse : on jette et on repart de zéro
+        let cache = self.cache
+        Task.detached(priority: .userInitiated) {          // l'empreinte d'un gros fichier se calcule hors du fil principal
+            let url = cache.complete(offer)
+            await MainActor.run { self.fileArrived(url, id) }
+        }
+    }
+    private func fileArrived(_ url: URL?, _ id: UUID) {
+        guard let url else {      // empreinte fausse : on jette et on repart de zéro
             transfers[id] = 0; session?.request(FileRequest(versionID: id, fromChunk: 0)); return
         }
         transfers[id] = 1
@@ -366,22 +460,20 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
 
     func clearLocalCopy() { cache.clear(); transfers.removeAll(); for i in store.projects.indices { for j in store.projects[i].versions.indices where store.projects[i].versions[j].path.isEmpty { store.projects[i].versions[j].proxyPath = nil } }; store.saveProjects(); objectWillChange.send() }
 
-    func stopSession() { if let (g, p) = upnpMapping { upnpMapping = nil; DispatchQueue.global().async { UPnP.unmap(g, port: p) } }; web?.stop(); web = nil; session?.stop(); session = nil; sessionState = .idle; peer = nil; invitation = nil }
+    func stopSession(quitting: Bool = false) {
+        mappings?.close(wait: quitting); mappings = nil; discovering = false; remote = .localOnly
+        web?.stop(); web = nil
+        session?.stop(); session = nil; sharedProjectID = nil
+        sessionState = .idle; peer = nil; invitation = nil; requested.removeAll()
+    }
+
+    /// Projet reçu d'un prestataire (on en est le client) : ni invitation ni envoi à l'agent.
+    var isRemoteProject: Bool { session?.role == .client || (version.map { $0.path.isEmpty && $0.proxyPath != nil } ?? false) }
 
     func broadcastCursor() {
         guard let s = session, case .connected = sessionState else { return }
+        if s.role == .host, project?.id != sharedProjectID { return }
         s.send(cursor: Cursor(versionID: version?.id, time: player.time, playing: player.playing, page: page))
-    }
-
-    /// Un client qui reçoit des retours d'une version qu'il ne connaît pas crée un projet vide en attente du média (le transfert des proxys vient ensuite).
-    private func ensureRemoteProject() {
-        let known = Set(projects.flatMap { $0.versions.map(\.id) })
-        for vid in Set(store.annotations.values.map(\.versionID)) where !known.contains(vid) {
-            let v = ProjectVersion(id: vid, number: 1, path: "", proxyPath: nil, date: Date())
-            let p = Project(id: UUID(), name: peer.map { L.t("session.projectName", $0.name) } ?? L.t("session.projectDefault"), client: peer?.name ?? "", kind: .video, versions: [v], created: Date())
-            store.projects.append(p); store.saveProjects()
-            selectedProjectID = p.id; selectedVersionID = vid
-        }
     }
 }
 
@@ -399,14 +491,17 @@ enum Network {
         var ifa: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&ifa) == 0, let first = ifa else { return nil }
         defer { freeifaddrs(ifa) }
+        var fallback: String?
         for p in sequence(first: first, next: { $0.pointee.ifa_next }) {
             guard let a = p.pointee.ifa_addr, a.pointee.sa_family == UInt8(AF_INET), p.pointee.ifa_flags & UInt32(IFF_LOOPBACK) == 0, p.pointee.ifa_flags & UInt32(IFF_UP) != 0 else { continue }
             var host = [CChar](repeating: 0, count: Int(NI_MAXHOST))
             getnameinfo(a, socklen_t(a.pointee.sa_len), &host, socklen_t(host.count), nil, 0, NI_NUMERICHOST)
             let s = String(cString: host)
-            if s.hasPrefix("192.168.") || s.hasPrefix("10.") || s.hasPrefix("172.") { return s }
+            guard Address.isPrivate(s), !s.hasPrefix("169.254."), !s.hasPrefix("100.") else { continue }
+            if String(cString: p.pointee.ifa_name).hasPrefix("en") { return s }      // Ethernet ou Wi-Fi avant un VPN ou une machine virtuelle
+            fallback = fallback ?? s
         }
-        return nil
+        return fallback
     }
 }
 
@@ -446,6 +541,7 @@ final class PlayerController: ObservableObject {
     }
 
     func load(path: String) {
+        player.pause(); playing = false; time = 0
         naturalSize = .zero
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { player.replaceCurrentItem(with: nil); duration = 0; time = 0; return }
         let item = AVPlayerItem(url: URL(fileURLWithPath: path))

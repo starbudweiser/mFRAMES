@@ -1,26 +1,51 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>mFRAMES</title><link rel="stylesheet" href="style.css"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark"><title>mFRAMES</title><link rel="icon" href="data:,"><link rel="stylesheet" href="style.css"></head>
 <body>
-<div id="banner" class="banner hidden"></div>
-<div id="join" class="join hidden"><h1><span class="m">m</span>FRAMES</h1><p id="joinmsg" data-i18n="join">Ouvrez le lien d'invitation reçu de votre prestataire.</p></div>
+<div id="banner" class="banner hidden" role="status"></div>
+<div id="join" class="join hidden">
+  <h1><span class="m">m</span>FRAMES</h1>
+  <p id="joinmsg" data-i18n="join">Ouvrez le lien d'invitation reçu de votre prestataire.</p>
+  <form id="who" class="who-form hidden">
+    <label for="name" data-i18n="askName">Votre nom (visible de votre prestataire)</label>
+    <input id="name" maxlength="60" autocomplete="name">
+    <button class="primary" data-i18n="enter">Rejoindre</button>
+  </form>
+</div>
 <main id="app" class="app hidden">
   <header class="bar">
-    <div class="cap id"><span class="tile" id="kindtile">▶</span><div><b id="title">…</b><small id="subtitle"></small></div></div>
+    <div class="cap id"><span class="tile" id="kindtile"></span><div class="names"><b id="title">…</b><small id="subtitle"></small></div></div>
+    <select id="versions" class="cap hidden" data-i18n-title="version"></select>
     <div class="grow"></div>
-    <div class="cap" id="copy"></div>
+    <div class="cap hidden" id="copy"></div>
     <div class="cap" id="peer"><span class="dot" id="peerdot"></span><span id="peername">…</span></div>
-    <label class="cap"><span data-i18n="follow">Suivre</span><input type="checkbox" id="follow" checked></label>
+    <label class="cap switch"><span data-i18n="follow">Suivez-moi</span><input type="checkbox" id="follow" checked></label>
   </header>
   <section class="row">
     <div class="card" id="card">
       <div class="stage" id="stage"><div class="empty" id="empty"><div class="bar2"><i id="prog"></i></div><span id="progtxt" data-i18n="waiting">En attente du média…</span></div></div>
-      <div class="tools"><button id="tpin" class="on" title="Épingle" data-i18n-title="pin">●</button><button id="tzone" title="Zone" data-i18n-title="zone">▭</button></div>
+      <div class="tools" id="tools">
+        <button id="tpin" class="on" data-i18n-title="pin" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M12 21s7-6.1 7-11.5A7 7 0 0 0 5 9.5C5 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.4"/></svg></button>
+        <button id="tzone" data-i18n-title="zone" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="2" stroke-dasharray="4 3"/></svg></button>
+      </div>
+      <div class="dock hidden" id="dock">
+        <div class="scrub" id="scrub"><div class="track"><i id="played"></i></div><div id="marks"></div><b id="head"></b></div>
+        <div class="ctl">
+          <span class="tc"><span id="tcnow">00:00:00</span><small id="tcdur"> / 00:00:00</small></span>
+          <span class="grow"></span>
+          <button id="bback" data-i18n-title="frameBack"><svg viewBox="0 0 24 24"><path class="f" d="M7 5h2.4v14H7zM18 5v14l-8-7z"/></svg></button>
+          <button id="bplay" class="play" data-i18n-title="play"></button>
+          <button id="bfwd" data-i18n-title="frameFwd"><svg viewBox="0 0 24 24"><path class="f" d="M14.6 5H17v14h-2.4zM6 5v14l8-7z"/></svg></button>
+          <span class="grow"></span>
+          <button id="bmute" data-i18n-title="mute"></button>
+          <button id="bfull" data-i18n-title="fullscreen"><svg viewBox="0 0 24 24"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4"/></svg></button>
+        </div>
+      </div>
     </div>
     <aside class="panel">
-      <div class="phd"><b data-i18n="feedback">Retours</b><span class="pill" id="open">0 ouvert</span></div>
+      <div class="phd"><b data-i18n="feedback">Retours</b><span class="pill" id="open">0</span></div>
       <div class="msgs" id="msgs"></div>
-      <form class="compose" id="form"><input id="text" placeholder="Répondre ou annoter…" data-i18n-ph="placeholder" autocomplete="off"><button class="go" title="Envoyer" data-i18n-title="send">↑</button></form>
+      <form class="compose" id="form"><input id="text" data-i18n-ph="placeholder" autocomplete="off" maxlength="4000" enterkeyhint="send"><button class="go" data-i18n-title="send"><svg viewBox="0 0 24 24"><path d="M12 19V6M6 12l6-6 6 6"/></svg></button></form>
     </aside>
   </section>
 </main>
