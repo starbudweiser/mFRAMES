@@ -454,7 +454,7 @@ struct PlayerDock: View {
                     Capsule().fill(a.status == .resolved ? Theme.green : Theme.orange).frame(width: 3, height: 16).offset(x: x - 1.5)
                         .onTapGesture { model.selectedAnnotation = a.id; player.seek(a.time ?? 0) }
                 }
-                Capsule().fill(Theme.text).frame(width: 3, height: 22).shadow(color: .black.opacity(0.35), radius: 2).offset(x: w * f - 1.5)
+                Capsule().fill(Theme.text).frame(width: 3, height: 22).offset(x: w * f - 1.5)
                 if let hx = hoverX {
                     Text(tc(Double(hx / w) * player.duration)).font(.system(size: 11, weight: .semibold).monospacedDigit()).foregroundStyle(.white)
                         .padding(.horizontal, 7).padding(.vertical, 3).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.black.opacity(0.8)))
@@ -761,17 +761,14 @@ struct SessionCapsuleInline: View {
 }
 
 
-/// Bouton « Envoyer » du panneau Retours : rectangle arrondi vert dégradé (gris-vert discret une fois envoyé).
+/// Bouton « Envoyer » du panneau Retours : aplat vert (jamais de dégradé, règle de Socle), vert discret une fois envoyé.
 struct SendButtonStyle: ButtonStyle {
     var sent: Bool
     func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
         configuration.label
             .padding(.horizontal, 13).frame(height: 28)
             .foregroundStyle(sent ? Theme.green : Color.white)
-            .background(shape.fill(sent ? AnyShapeStyle(Theme.green.opacity(0.15)) : AnyShapeStyle(LinearGradient(colors: [Color(red: 0.20, green: 0.78, blue: 0.45), Color(red: 0.08, green: 0.60, blue: 0.40)], startPoint: .top, endPoint: .bottom))))
-            .overlay(shape.strokeBorder(sent ? Theme.green.opacity(0.5) : Color.white.opacity(0.25), lineWidth: 1))
-            .shadow(color: sent ? .clear : Color(red: 0.08, green: 0.60, blue: 0.40).opacity(0.45), radius: 4, y: 2)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(sent ? Theme.green.opacity(0.15) : Theme.send))
             .opacity(configuration.isPressed ? 0.85 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)

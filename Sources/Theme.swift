@@ -58,6 +58,7 @@ enum Theme {
     static let action = Socle.C.action
     static let onAction = Socle.C.onAction
     static let green = Color(nsColor: .systemGreen)
+    static let send = Color(hex: 0x276038)             // vert de réussite de Socle, texte blanc lisible dans les deux thèmes
     static let red = Color(nsColor: .systemRed)
     static let orange = dyn(0xff9f0a, 0xc46a00)
     /// Couleur de marque : la lettre minuscule du nom « mFRAMES » (règle « Nom de l'appli »).
