@@ -6,9 +6,11 @@ import CryptoKit
 import Security
 
 enum LocalKey {
-    /// Clé du journal : Trousseau ; `MFRAMES_NO_KEYCHAIN=1` (essais) : fichier à côté du journal.
+    /// Clé du journal : Trousseau ; essais (`MFRAMES_NO_KEYCHAIN=1`) et démo (`MFRAMES_DEMO=1`) : fichier à côté du journal.
+    /// La démo ne touche jamais au Trousseau : lancée avec un dossier personnel factice, macOS afficherait « Trousseau introuvable ».
     static func load(dir: URL, service: String) -> SymmetricKey {
-        if ProcessInfo.processInfo.environment["MFRAMES_NO_KEYCHAIN"] != nil {
+        let env = ProcessInfo.processInfo.environment
+        if env["MFRAMES_NO_KEYCHAIN"] != nil || env["MFRAMES_DEMO"] != nil {
             let f = dir.appendingPathComponent("journal.key")
             if let d = try? Data(contentsOf: f), d.count == 32 { return SymmetricKey(data: d) }
             let k = SymmetricKey(size: .bits256)
