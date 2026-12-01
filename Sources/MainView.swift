@@ -23,6 +23,7 @@ struct MainView: View {
             if model.showInvite { InviteSheet(model: model).transition(.opacity) }
         }
         .animation(M.spring, value: model.showInvite)
+        .tint(Theme.accent)
         .frame(minWidth: M.minWidth, minHeight: M.minHeight)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             providers.first?.loadItem(forTypeIdentifier: "public.file-url") { item, _ in
@@ -93,7 +94,7 @@ struct ProjectPanel: View {
             Spacer(minLength: 0)
             HStack(spacing: 8) {
                 Button { model.chooseFile() } label: { Label(L.t("projects.new"), systemImage: "plus").labelStyle(.titleAndIcon).frame(maxWidth: .infinity) }
-                    .buttonStyle(PillButtonStyle())
+                    .buttonStyle(PillButtonStyle(action: true))
                 Button { model.showSettings = true; AppDelegate.shared?.openSettings() } label: { Image(systemName: "slider.horizontal.3") }
                     .buttonStyle(PillButtonStyle(round: true))
             }.padding(.top, 6)
@@ -172,7 +173,7 @@ struct TopBar: View {
             Spacer()
             if let v = model.version, model.session?.role == .client, let f = model.transfers[v.id] {
                 HStack(spacing: 8) {
-                    Image(systemName: f >= 1 ? "checkmark.circle.fill" : "arrow.down.circle").foregroundStyle(f >= 1 ? Theme.green : Theme.accent).font(.system(size: 13))
+                    Image(systemName: f >= 1 ? "checkmark.circle.fill" : "arrow.down.circle").foregroundStyle(f >= 1 ? Theme.green : Theme.accentText).font(.system(size: 13))
                     Text(L.t("cache.local", Int(f * 100))).font(.system(size: 12.5, weight: .medium))
                 }.padding(.horizontal, 14).frame(height: 36).surface(radius: 10)
             }
@@ -486,7 +487,7 @@ struct PlayerDock: View {
                     ForEach([0.25, 0.5, 1.0, 1.5, 2.0], id: \.self) { v in Button((v == 1 ? "1×" : String(format: "%g×", v)) + (player.speed == v ? "  ✓" : "")) { player.setSpeed(v) } }
                 } label: { Text(String(format: "%g×", player.speed)).font(.system(size: 12, weight: .semibold).monospacedDigit()).frame(width: 40, height: 26).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.fill)) }
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(L.t("player.speed"))
-                tbtn("repeat", size: 12, help: L.t("player.loop")) { player.loop.toggle() }.foregroundStyle(player.loop ? Theme.accent : Color.primary.opacity(0.6))
+                tbtn("repeat", size: 12, help: L.t("player.loop")) { player.loop.toggle() }.foregroundStyle(player.loop ? Theme.accentText : Color.primary.opacity(0.6))
                 tbtn(player.muted ? "speaker.slash.fill" : "speaker.wave.2.fill", size: 12, help: L.t("player.mute")) { player.muted.toggle() }
                 tbtn("chevron.down", size: 11, help: L.t("player.collapse")) { withAnimation(.snappy) { collapsed = true } }
             }
@@ -520,7 +521,7 @@ struct CommentsPanel: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(L.t("comments.title")).font(.system(size: 15, weight: .bold)).lineLimit(1).layoutPriority(1)
-                if let v = model.version { StatusPill(text: "\(model.store.annotations(for: v.id).filter { $0.status == .open }.count)", color: Theme.accent).lineLimit(1).fixedSize().help(L.t("comments.open", model.store.annotations(for: v.id).filter { $0.status == .open }.count)) }
+                if let v = model.version { StatusPill(text: "\(model.store.annotations(for: v.id).filter { $0.status == .open }.count)", color: Theme.accentText).lineLimit(1).fixedSize().help(L.t("comments.open", model.store.annotations(for: v.id).filter { $0.status == .open }.count)) }
                 Spacer()
                 if let v = model.version {
                     let sent = model.lastSentLamport(v.id) >= (model.store.annotations(for: v.id).map(\.lamport).max() ?? 0) && model.submissions.contains { $0.versionID == v.id }
@@ -630,7 +631,7 @@ struct CommentsPanel: View {
             if let chip, let a = annotation {
                 HStack(spacing: 6) {
                     Button { goTo(a) } label: { Label(chip, systemImage: "clock").font(.system(size: 11, weight: .semibold).monospacedDigit()) }
-                        .buttonStyle(.plain).foregroundStyle(Theme.accent).padding(.horizontal, 9).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accent.opacity(0.16)))
+                        .buttonStyle(.plain).foregroundStyle(Theme.accentText).padding(.horizontal, 9).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.accentText.opacity(0.16)))
                     Button { model.store.delete(annotation: a.id); if model.selectedAnnotation == a.id { model.selectedAnnotation = nil } } label: { Image(systemName: "trash").font(.system(size: 10, weight: .semibold)) }
                         .buttonStyle(.plain).foregroundStyle(Theme.text2).padding(.horizontal, 8).padding(.vertical, 3).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.fill)).help(L.t("comments.delete"))
                     Button { model.store.setStatus(a.id, a.status == .open ? .resolved : .open) } label: { Text(a.status == .open ? L.t("status.open") : L.t("status.resolved")) }
@@ -658,7 +659,7 @@ struct InviteSheet: View {
         ZStack {
             Color.black.opacity(0.34).ignoresSafeArea().onTapGesture { close() }
             VStack(alignment: .leading, spacing: 16) {
-                HStack { Text(L.t("invite.title")).font(.system(size: 19, weight: .bold)); Spacer(); if let p = model.project { StatusPill(text: p.name, color: Theme.accent) } }
+                HStack { Text(L.t("invite.title")).font(.system(size: 19, weight: .bold)); Spacer(); if let p = model.project { StatusPill(text: p.name, color: Theme.accentText) } }
                 if let inv = model.invitation {
                     Picker("", selection: $model.inviteWeb) { Text(L.t("invite.browser")).tag(true); Text(L.t("invite.app")).tag(false) }
                         .pickerStyle(.segmented).labelsHidden().frame(width: 260).frame(maxWidth: .infinity, alignment: .leading).disabled(inv.webPort == nil)

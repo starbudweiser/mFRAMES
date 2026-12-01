@@ -52,7 +52,11 @@ enum Theme {
                 : NSColor(srgbRed: CGFloat((light >> 16) & 0xff) / 255, green: CGFloat((light >> 8) & 0xff) / 255, blue: CGFloat(light & 0xff) / 255, alpha: 1)
         })
     }
-    static let accent = Color.accentColor
+    // Couleurs d'action de Socle, comme les autres applis : bleu profond pour l'accent, ambre pour l'action d'entrée.
+    static let accent = Socle.C.accentFill
+    static let accentText = Socle.C.accentText
+    static let action = Socle.C.action
+    static let onAction = Socle.C.onAction
     static let green = Color(nsColor: .systemGreen)
     static let red = Color(nsColor: .systemRed)
     static let orange = dyn(0xff9f0a, 0xc46a00)
@@ -100,6 +104,7 @@ extension View {
 /// Bouton en pilule (remplissage discret), principal (couleur d'accent) ou rond.
 struct PillButtonStyle: ButtonStyle {
     var prominent = false
+    var action = false      // action d'entrée (ambre) : « Nouveau projet »
     var round = false
     var height: CGFloat = 34
     func makeBody(configuration: Configuration) -> some View {
@@ -107,8 +112,8 @@ struct PillButtonStyle: ButtonStyle {
             .font(.system(size: 12.5, weight: .medium))
             .padding(.horizontal, round ? 0 : 16)
             .frame(width: round ? height : nil, height: height)
-            .foregroundStyle(prominent ? Color.white : Theme.text)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(prominent ? Theme.accent : (configuration.isPressed ? Theme.fill2 : Theme.fill)))
+            .foregroundStyle(action ? Theme.onAction : prominent ? Color.white : Theme.text)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(action ? (configuration.isPressed ? Socle.C.actionPressed : Theme.action) : prominent ? Theme.accent : (configuration.isPressed ? Theme.fill2 : Theme.fill)))
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.1), value: configuration.isPressed)
     }

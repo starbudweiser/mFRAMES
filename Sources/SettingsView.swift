@@ -17,7 +17,7 @@ struct SettingsView: View {
             }.frame(height: 78).frame(maxWidth: .infinity, alignment: .center).overlay(alignment: .bottom) { Divider() }
             ScrollView { VStack(alignment: .leading, spacing: 20) { tab == 0 ? AnyView(general) : tab == 1 ? AnyView(network) : AnyView(integrations) }.padding(EdgeInsets(top: 20, leading: 20, bottom: 22, trailing: 20)) }
         }
-        .frame(width: 620, height: 580).background(Theme.chat)
+        .frame(width: 620, height: 580).background(Theme.chat).tint(Theme.accent)
     }
 
     func tabButton(_ i: Int, _ symbol: String, _ title: String) -> some View {
@@ -47,13 +47,13 @@ struct SettingsView: View {
             group(L.t("settings.appearance")) {
                 row("sun.max", Color(hex: 0xff9f0a), L.t("settings.appearance")) {
                     Picker("", selection: $model.appearance) { Text(L.t("settings.light")).tag(Appearance.clair); Text(L.t("settings.dark")).tag(Appearance.sombre); Text(L.t("settings.auto")).tag(Appearance.auto) }
-                        .pickerStyle(.segmented).labelsHidden().frame(width: 240)
+                        .pickerStyle(.segmented).labelsHidden().fixedSize()
                 }
             }
             group(L.t("settings.service")) {
                 row("menubar.rectangle", Color(hex: 0x30b0c7), L.t("settings.icon")) {
                     Picker("", selection: $iconMode) { ForEach(IconMode.allCases) { Text($0.label).tag($0) } }
-                        .pickerStyle(.segmented).labelsHidden().frame(width: 300)
+                        .pickerStyle(.segmented).labelsHidden().fixedSize()
                         .onChange(of: iconMode) { Presence.shared.set($0) }
                 }
                 Text(L.t("settings.icon.help")).font(.system(size: 11)).foregroundStyle(Theme.text2).padding(.horizontal, 14).padding(.bottom, 8).frame(maxWidth: .infinity, alignment: .leading)
