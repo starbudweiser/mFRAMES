@@ -7,7 +7,7 @@
 To reach a client outside your local network, turn on automatic port opening (UPnP) or enter your public address; the invitation window tells you whether the link works from the Internet. The page is then served over plain http, while media and feedback stay encrypted. The client only sees the project they were invited to.
 
 - Formerly named **mFRAMES**: renamed in 1.6.0 because the app reviews photos, videos and documents. Existing installations update to mREVIEW by themselves, and your projects and settings are carried over. Old `mframes://` invitation links still open.
-- Authors: Starbudweiser & Claude Code (Anthropic) — MIT License, © 2026 Starbudweiser.
+- Authors: Starbudweiser & Claude Code (Anthropic). MIT License, © 2026 Starbudweiser.
 - Provided as is, without warranty. Part of the **DESKTOP MAC TOOLKIT**.
 - In the app: menu **mREVIEW ▸ About mREVIEW**.
 
