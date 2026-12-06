@@ -16,25 +16,25 @@ const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sans
 
 // ---------- langue : celle du navigateur (première langue préférée prise en charge), sinon l'anglais ; « lang=fr|en|es|it » dans le lien pour les essais ----------
 const I18N = {
-  fr: { join: "Ouvrez le lien d'invitation reçu de votre prestataire.", follow: "Suivez-moi", waiting: "En attente du média…", pin: "Épingle", zone: "Zone", feedback: "Retours",
+  fr: { pdfNoView: "Ce navigateur n'affiche pas les PDF dans la page. Ouvrez le document, puis écrivez vos retours ici en précisant la page.", join: "Ouvrez le lien d'invitation reçu de votre prestataire.", follow: "Suivez-moi", waiting: "En attente du média…", pin: "Épingle", zone: "Zone", feedback: "Retours",
         openCount: "{0} ouverts", placeholder: "Répondre ou annoter…", send: "Envoyer", askName: "Votre nom (visible de votre prestataire)", defaultName: "Client", enter: "Rejoindre",
         lost: "Connexion perdue : vos retours sont conservés, nouvelle tentative…", synced: "Synchronisé", offline: "hors ligne", localCopy: "Copie locale {0} %",
         you: "Vous", open: "Ouvert", resolved: "Résolu", delete: "Supprimer", version: "Version affichée", play: "Lecture / pause (Espace)", frameBack: "Image précédente (←)", frameFwd: "Image suivante (→)", mute: "Couper le son", fullscreen: "Plein écran",
         pdfNote: "Les épingles ne sont pas disponibles sur un PDF dans le navigateur : écrivez vos retours en précisant la page.", pdfOpen: "Ouvrir le PDF", badlink: "Ce lien est incomplet. Demandez à votre prestataire de vous le renvoyer.",
         k_video: "Vidéo", k_image: "Image", k_pdf: "PDF", k_design: "Maquette" },
-  en: { join: "Open the invitation link you received from your provider.", follow: "Follow me", waiting: "Waiting for the media…", pin: "Pin", zone: "Zone", feedback: "Feedback",
+  en: { pdfNoView: "This browser can't show PDFs inside the page. Open the document, then write your feedback here and mention the page.", join: "Open the invitation link you received from your provider.", follow: "Follow me", waiting: "Waiting for the media…", pin: "Pin", zone: "Zone", feedback: "Feedback",
         openCount: "{0} open", placeholder: "Reply or annotate…", send: "Send", askName: "Your name (visible to your provider)", defaultName: "Client", enter: "Join",
         lost: "Connection lost: your feedback is kept, reconnecting…", synced: "Synced", offline: "offline", localCopy: "Local copy {0}%",
         you: "You", open: "Open", resolved: "Resolved", delete: "Delete", version: "Version shown", play: "Play / pause (Space)", frameBack: "Previous frame (←)", frameFwd: "Next frame (→)", mute: "Mute", fullscreen: "Full screen",
         pdfNote: "Pins are not available on a PDF in the browser: write your feedback and mention the page.", pdfOpen: "Open the PDF", badlink: "This link is incomplete. Ask your provider to send it again.",
         k_video: "Video", k_image: "Image", k_pdf: "PDF", k_design: "Design file" },
-  es: { join: "Abre el enlace de invitación recibido de tu proveedor.", follow: "Sígueme", waiting: "Esperando el archivo…", pin: "Chincheta", zone: "Zona", feedback: "Comentarios",
+  es: { pdfNoView: "Este navegador no muestra PDF dentro de la página. Abre el documento y escribe aquí tus comentarios indicando la página.", join: "Abre el enlace de invitación recibido de tu proveedor.", follow: "Sígueme", waiting: "Esperando el archivo…", pin: "Chincheta", zone: "Zona", feedback: "Comentarios",
         openCount: "{0} abiertos", placeholder: "Responder o anotar…", send: "Enviar", askName: "Tu nombre (visible para tu proveedor)", defaultName: "Cliente", enter: "Entrar",
         lost: "Conexión perdida: tus comentarios se conservan, reconectando…", synced: "Sincronizado", offline: "sin conexión", localCopy: "Copia local {0} %",
         you: "Tú", open: "Abierto", resolved: "Resuelto", delete: "Eliminar", version: "Versión mostrada", play: "Reproducir / pausa (Espacio)", frameBack: "Fotograma anterior (←)", frameFwd: "Fotograma siguiente (→)", mute: "Silenciar", fullscreen: "Pantalla completa",
         pdfNote: "En un PDF no hay chinchetas en el navegador: escribe tus comentarios indicando la página.", pdfOpen: "Abrir el PDF", badlink: "Este enlace está incompleto. Pide a tu proveedor que lo reenvíe.",
         k_video: "Vídeo", k_image: "Imagen", k_pdf: "PDF", k_design: "Maqueta" },
-  it: { join: "Apri il link d'invito ricevuto dal tuo fornitore.", follow: "Seguimi", waiting: "In attesa del file…", pin: "Spilla", zone: "Area", feedback: "Commenti",
+  it: { pdfNoView: "Questo browser non mostra i PDF nella pagina. Apri il documento, poi scrivi qui i commenti indicando la pagina.", join: "Apri il link d'invito ricevuto dal tuo fornitore.", follow: "Seguimi", waiting: "In attesa del file…", pin: "Spilla", zone: "Area", feedback: "Commenti",
         openCount: "{0} aperti", placeholder: "Rispondi o annota…", send: "Invia", askName: "Il tuo nome (visibile al tuo fornitore)", defaultName: "Cliente", enter: "Entra",
         lost: "Connessione persa: i tuoi commenti sono conservati, riconnessione…", synced: "Sincronizzato", offline: "offline", localCopy: "Copia locale {0}%",
         you: "Tu", open: "Aperto", resolved: "Risolto", delete: "Elimina", version: "Versione mostrata", play: "Riproduci / pausa (Spazio)", frameBack: "Fotogramma precedente (←)", frameFwd: "Fotogramma successivo (→)", mute: "Muto", fullscreen: "Schermo intero",
@@ -48,7 +48,7 @@ const LANG = (() => {
   for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"])) { const c = String(l).slice(0, 2).toLowerCase(); if (I18N[c]) return c; }
   return "en";
 })();
-const T = (k, ...a) => a.reduce((s, v, i) => s.replace("{" + i + "}", v), I18N[LANG][k] ?? I18N.en[k] ?? k);
+const T = (k, ...a) => a.reduce((s, v, i) => s.replace("{" + i + "}", v), I18N[LANG][k] || I18N.en[k] || k);
 document.documentElement.lang = LANG;
 for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = T(el.dataset.i18n);
 for (const el of document.querySelectorAll("[data-i18n-title]")) { el.title = T(el.dataset.i18nTitle); el.setAttribute("aria-label", el.title); }
@@ -109,7 +109,7 @@ async function receive(ws, data) {
   if (S.ws !== ws || ws.readyState !== 1) return;
   const plain = await MFCrypto.open(S.key, data);
   if (!plain || plain.length < 9) { ws.close(); return; }
-  const n = Number(new DataView(plain.buffer, plain.byteOffset + 1, 8).getBigUint64(0));
+  const dv = new DataView(plain.buffer, plain.byteOffset + 1, 8), n = dv.getUint32(0) * 4294967296 + dv.getUint32(4);   // compteur 64 bits lu en deux moitiés : getBigUint64 manque aux tablettes anciennes
   if (n !== S.recvN + 1) { ws.close(); return; }
   S.recvN = n;
   const body = plain.subarray(9);
@@ -119,7 +119,7 @@ async function receive(ws, data) {
 function send(wire) {
   const ws = S.ws; if (!ws || ws.readyState !== 1) return;
   const body = enc.encode(JSON.stringify(wire)), plain = new Uint8Array(9 + body.length);
-  plain[0] = 0; new DataView(plain.buffer).setBigUint64(1, BigInt(++S.sendN)); plain.set(body, 9);
+  plain[0] = 0; { const dv = new DataView(plain.buffer), n = ++S.sendN; dv.setUint32(1, Math.floor(n / 4294967296)); dv.setUint32(5, n >>> 0); } plain.set(body, 9);
   S.outbox = S.outbox.then(async () => { const f = await MFCrypto.seal(S.key, plain); if (S.ws === ws && ws.readyState === 1) ws.send(f); });
 }
 
@@ -149,7 +149,7 @@ function receiveOp(o) { o.id = UP(o.id); if (S.ops.has(o.id)) return false; S.op
 function apply(o) {
   let v; try { v = decodeOp(o); v.id = UP(v.id); v.versionID = UP(v.versionID); } catch (e) { return; }
   if (v.annotationID) v.annotationID = UP(v.annotationID);
-  if (o.kind === "annotation") S.born.set(v.id, Math.min(S.born.get(v.id) ?? v.lamport, v.lamport));
+  if (o.kind === "annotation") S.born.set(v.id, Math.min(S.born.has(v.id) ? S.born.get(v.id) : v.lamport, v.lamport));
   const map = o.kind === "annotation" ? S.annotations : S.messages, old = map.get(v.id);
   if (!old || old.lamport < v.lamport || (old.lamport === v.lamport && old.id < v.id)) map.set(v.id, v);
 }
@@ -264,9 +264,11 @@ function renderStage() {
     if (m) m.remove();
     m = document.createElement("div"); m.className = "media" + (isDoc ? " doc" : ""); m.dataset.url = url;
     if (isDoc) {
-      const f = document.createElement("iframe"); f.src = url; f.title = cv.p.name;
-      const note = document.createElement("div"); note.className = "note"; const s = document.createElement("span"); s.textContent = T("pdfNote");
-      const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = T("pdfOpen"); note.append(s, a); m.append(f, note);
+      // tablettes et téléphones (Android surtout) n'affichent pas un PDF dans un cadre : page grise avec une icône de module manquant
+      const inline = navigator.pdfViewerEnabled === true || (navigator.pdfViewerEnabled === undefined && !/Android|iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+      const note = document.createElement("div"); note.className = "note" + (inline ? "" : " big"); const s = document.createElement("span"); s.textContent = T(inline ? "pdfNote" : "pdfNoView");
+      const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; a.download = (cv.v.file && cv.v.file.name) || "document.pdf"; a.textContent = T("pdfOpen"); note.append(s, a);
+      if (inline) { const f = document.createElement("iframe"); f.src = url; f.title = cv.p.name; m.append(f, note); } else m.append(note);
     } else {
       const el = document.createElement(isVideo ? "video" : "img");
       if (isVideo) { el.playsInline = true; el.preload = "auto"; for (const n of ["loadedmetadata", "play", "pause", "seeked", "volumechange", "ended"]) el.addEventListener(n, () => { updatePlayer(); drawMarkers(); }); el.addEventListener("play", () => tick(el)); }
@@ -285,7 +287,7 @@ function layout() {
   const k = Math.min(stage.clientWidth / w, stage.clientHeight / h);
   m.style.width = Math.floor(w * k) + "px"; m.style.height = Math.floor(h * k) + "px";
 }
-new ResizeObserver(layout).observe($("stage"));
+if (window.ResizeObserver) new ResizeObserver(layout).observe($("stage")); else window.addEventListener("resize", layout);
 
 let shown = "";
 function drawMarkers(force) {
