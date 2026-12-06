@@ -16,25 +16,25 @@ const save = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* sans
 
 // ---------- langue : celle du navigateur (première langue préférée prise en charge), sinon l'anglais ; « lang=fr|en|es|it » dans le lien pour les essais ----------
 const I18N = {
-  fr: { pdfNoView: "Ce navigateur n'affiche pas les PDF dans la page. Ouvrez le document, puis écrivez vos retours ici en précisant la page.", join: "Ouvrez le lien d'invitation reçu de votre prestataire.", follow: "Suivez-moi", waiting: "En attente du média…", pin: "Épingle", zone: "Zone", feedback: "Retours",
+  fr: { prevPage: "Page précédente (←)", nextPage: "Page suivante (→)", page: "p.", pdfNoView: "Ce navigateur n'affiche pas les PDF dans la page. Ouvrez le document, puis écrivez vos retours ici en précisant la page.", join: "Ouvrez le lien d'invitation reçu de votre prestataire.", follow: "Suivez-moi", waiting: "En attente du média…", pin: "Épingle", zone: "Zone", feedback: "Retours",
         openCount: "{0} ouverts", placeholder: "Répondre ou annoter…", send: "Envoyer", askName: "Votre nom (visible de votre prestataire)", defaultName: "Client", enter: "Rejoindre",
         lost: "Connexion perdue : vos retours sont conservés, nouvelle tentative…", synced: "Synchronisé", offline: "hors ligne", localCopy: "Copie locale {0} %",
         you: "Vous", open: "Ouvert", resolved: "Résolu", delete: "Supprimer", version: "Version affichée", play: "Lecture / pause (Espace)", frameBack: "Image précédente (←)", frameFwd: "Image suivante (→)", mute: "Couper le son", fullscreen: "Plein écran",
         pdfNote: "Les épingles ne sont pas disponibles sur un PDF dans le navigateur : écrivez vos retours en précisant la page.", pdfOpen: "Ouvrir le PDF", badlink: "Ce lien est incomplet. Demandez à votre prestataire de vous le renvoyer.",
         k_video: "Vidéo", k_image: "Image", k_pdf: "PDF", k_design: "Maquette" },
-  en: { pdfNoView: "This browser can't show PDFs inside the page. Open the document, then write your feedback here and mention the page.", join: "Open the invitation link you received from your provider.", follow: "Follow me", waiting: "Waiting for the media…", pin: "Pin", zone: "Zone", feedback: "Feedback",
+  en: { prevPage: "Previous page (←)", nextPage: "Next page (→)", page: "p.", pdfNoView: "This browser can't show PDFs inside the page. Open the document, then write your feedback here and mention the page.", join: "Open the invitation link you received from your provider.", follow: "Follow me", waiting: "Waiting for the media…", pin: "Pin", zone: "Zone", feedback: "Feedback",
         openCount: "{0} open", placeholder: "Reply or annotate…", send: "Send", askName: "Your name (visible to your provider)", defaultName: "Client", enter: "Join",
         lost: "Connection lost: your feedback is kept, reconnecting…", synced: "Synced", offline: "offline", localCopy: "Local copy {0}%",
         you: "You", open: "Open", resolved: "Resolved", delete: "Delete", version: "Version shown", play: "Play / pause (Space)", frameBack: "Previous frame (←)", frameFwd: "Next frame (→)", mute: "Mute", fullscreen: "Full screen",
         pdfNote: "Pins are not available on a PDF in the browser: write your feedback and mention the page.", pdfOpen: "Open the PDF", badlink: "This link is incomplete. Ask your provider to send it again.",
         k_video: "Video", k_image: "Image", k_pdf: "PDF", k_design: "Design file" },
-  es: { pdfNoView: "Este navegador no muestra PDF dentro de la página. Abre el documento y escribe aquí tus comentarios indicando la página.", join: "Abre el enlace de invitación recibido de tu proveedor.", follow: "Sígueme", waiting: "Esperando el archivo…", pin: "Chincheta", zone: "Zona", feedback: "Comentarios",
+  es: { prevPage: "Página anterior (←)", nextPage: "Página siguiente (→)", page: "pág.", pdfNoView: "Este navegador no muestra PDF dentro de la página. Abre el documento y escribe aquí tus comentarios indicando la página.", join: "Abre el enlace de invitación recibido de tu proveedor.", follow: "Sígueme", waiting: "Esperando el archivo…", pin: "Chincheta", zone: "Zona", feedback: "Comentarios",
         openCount: "{0} abiertos", placeholder: "Responder o anotar…", send: "Enviar", askName: "Tu nombre (visible para tu proveedor)", defaultName: "Cliente", enter: "Entrar",
         lost: "Conexión perdida: tus comentarios se conservan, reconectando…", synced: "Sincronizado", offline: "sin conexión", localCopy: "Copia local {0} %",
         you: "Tú", open: "Abierto", resolved: "Resuelto", delete: "Eliminar", version: "Versión mostrada", play: "Reproducir / pausa (Espacio)", frameBack: "Fotograma anterior (←)", frameFwd: "Fotograma siguiente (→)", mute: "Silenciar", fullscreen: "Pantalla completa",
         pdfNote: "En un PDF no hay chinchetas en el navegador: escribe tus comentarios indicando la página.", pdfOpen: "Abrir el PDF", badlink: "Este enlace está incompleto. Pide a tu proveedor que lo reenvíe.",
         k_video: "Vídeo", k_image: "Imagen", k_pdf: "PDF", k_design: "Maqueta" },
-  it: { pdfNoView: "Questo browser non mostra i PDF nella pagina. Apri il documento, poi scrivi qui i commenti indicando la pagina.", join: "Apri il link d'invito ricevuto dal tuo fornitore.", follow: "Seguimi", waiting: "In attesa del file…", pin: "Spilla", zone: "Area", feedback: "Commenti",
+  it: { prevPage: "Pagina precedente (←)", nextPage: "Pagina successiva (→)", page: "pag.", pdfNoView: "Questo browser non mostra i PDF nella pagina. Apri il documento, poi scrivi qui i commenti indicando la pagina.", join: "Apri il link d'invito ricevuto dal tuo fornitore.", follow: "Seguimi", waiting: "In attesa del file…", pin: "Spilla", zone: "Area", feedback: "Commenti",
         openCount: "{0} aperti", placeholder: "Rispondi o annota…", send: "Invia", askName: "Il tuo nome (visibile al tuo fornitore)", defaultName: "Cliente", enter: "Entra",
         lost: "Connessione persa: i tuoi commenti sono conservati, riconnessione…", synced: "Sincronizzato", offline: "offline", localCopy: "Copia locale {0}%",
         you: "Tu", open: "Aperto", resolved: "Risolto", delete: "Elimina", version: "Versione mostrata", play: "Riproduci / pausa (Spazio)", frameBack: "Fotogramma precedente (←)", frameFwd: "Fotogramma successivo (→)", mute: "Muto", fullscreen: "Schermo intero",
@@ -68,7 +68,7 @@ const ICON = {
 
 const S = { key: null, ws: null, sendN: 0, recvN: 0, inbox: Promise.resolve(), outbox: Promise.resolve(), code: "", me: null, ops: new Map(), annotations: new Map(), born: new Map(), messages: new Map(), clock: 0, seq: 0,
             projects: [], offers: new Map(), chunks: new Map(), files: new Map(), progress: new Map(), requested: new Set(), shared: null, hostHave: null,
-            versionID: null, tool: "pin", selected: null, attempt: 0, cursor: null, drag: null, persistTimer: 0, bannerTimer: 0 };
+            versionID: null, page: 0, pages: 0, tool: "pin", selected: null, attempt: 0, cursor: null, drag: null, persistTimer: 0, bannerTimer: 0 };
 
 // ---------- invitation ----------
 if (!frag.get("c") || !frag.get("k")) {
@@ -176,7 +176,7 @@ function onProjects(infos) {
   for (const v of all) {
     const f = v.file; if (!f) continue;
     const old = S.offers.get(v.id);
-    if (old && old.sha256 !== f.sha256) { if (S.files.has(v.id)) URL.revokeObjectURL(S.files.get(v.id)); S.files.delete(v.id); S.chunks.delete(v.id); S.requested.delete(v.id); }   // le prestataire a refait ce fichier
+    if (old && old.sha256 !== f.sha256) { if (S.files.has(v.id)) { BLOBS.delete(S.files.get(v.id)); URL.revokeObjectURL(S.files.get(v.id)); } S.files.delete(v.id); S.chunks.delete(v.id); S.requested.delete(v.id); }   // le prestataire a refait ce fichier
     S.offers.set(v.id, f);
     if (S.files.has(v.id) || S.requested.has(v.id)) continue;
     if (!S.chunks.has(v.id)) S.chunks.set(v.id, []);
@@ -206,12 +206,13 @@ async function finishFile(id) {
   if (sum !== offer.sha256) { S.chunks.set(id, []); S.requested.add(id); send({ fileRequest: { _0: { versionID: id, fromChunk: 0 } } }); return; }   // copie altérée : on repart de zéro
   const ext = offer.name.split(".").pop().toLowerCase();
   const type = { mp4: "video/mp4", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", pdf: "application/pdf" }[ext] || "application/octet-stream";
-  S.files.set(id, URL.createObjectURL(new Blob(list, { type }))); S.progress.set(id, 1); S.chunks.delete(id);
+  { const blob = new Blob(list, { type }), u = URL.createObjectURL(blob); S.files.set(id, u); BLOBS.set(u, blob); } S.progress.set(id, 1); S.chunks.delete(id);
   render();
 }
 function onCursor(c) {
   S.cursor = c; if (!$("follow").checked) return;
   if (c.versionID && S.shared && S.shared.has(UP(c.versionID)) && UP(c.versionID) !== S.versionID) { S.versionID = UP(c.versionID); S.selected = null; render(); }
+  if (c.page != null && PDF.doc && c.page !== S.page && c.page < S.pages) gotoPage(c.page);
   const v = video(); if (!v) return;
   if (Math.abs(v.currentTime - c.time) > (c.playing ? 0.4 : 0.02)) v.currentTime = c.time;
   if (c.playing && v.paused) play(v); else if (!c.playing && !v.paused) v.pause();
@@ -231,7 +232,7 @@ const annotationsOf = (id) => [...S.annotations.values()].filter((a) => a.versio
 const numbersOf = (id) => new Map(annotationsOf(id).sort((a, b) => String(a.created).localeCompare(String(b.created)) || (S.born.get(a.id) || 0) - (S.born.get(b.id) || 0) || a.id.localeCompare(b.id)).map((a, i) => [a.id, i + 1]));
 const fmt = (t) => { const r = Math.max(1, Math.round(fps())), n = Math.max(0, Math.round(t * fps())), s = Math.floor(n / r), p = (x) => String(x).padStart(2, "0"); return (s >= 3600 ? Math.floor(s / 3600) + ":" : "") + `${p(Math.floor(s / 60) % 60)}:${p(s % 60)}:${p(n % r)}`; };
 
-function render() { renderHeader(); renderStage(); renderMessages(); }
+function render() { renderHeader(); renderStage(); renderMessages(); if (typeof updatePager === "function" && typeof PDF !== "undefined") updatePager(); }
 
 function renderHeader() {
   const cv = curVersion(), sel = $("versions");
@@ -253,7 +254,9 @@ function renderHeader() {
 function renderStage() {
   const cv = curVersion(), stage = $("stage"), url = cv && S.files.get(cv.v.id);
   const isVideo = !!url && nameOf(cv).endsWith(".mp4"), isDoc = !!url && nameOf(cv).endsWith(".pdf");
-  $("card").classList.toggle("video", isVideo); $("dock").classList.toggle("hidden", !isVideo); $("tools").classList.toggle("hidden", !url || isDoc);
+  const usePdf = isDoc && PDF.ok !== false;
+  $("card").classList.toggle("video", isVideo || usePdf); $("dock").classList.toggle("hidden", !isVideo); $("tools").classList.toggle("hidden", !url || (isDoc && !usePdf));
+  $("pager").classList.toggle("hidden", !usePdf || S.pages < 2);
   let m = stage.querySelector(".media");
   if (!url) {
     if (m) { m.remove(); }
@@ -262,8 +265,11 @@ function renderStage() {
   $("empty").classList.add("hidden"); showProgress(); $("copy").classList.toggle("hidden", S.progress.get(cv.v.id) >= 1);
   if (!m || m.dataset.url !== url) {
     if (m) m.remove();
-    m = document.createElement("div"); m.className = "media" + (isDoc ? " doc" : ""); m.dataset.url = url;
-    if (isDoc) {
+    m = document.createElement("div"); m.className = "media" + (isDoc ? (usePdf ? " pagedoc" : " doc") : ""); m.dataset.url = url;
+    if (usePdf) {
+      if (PDF.url !== url) { S.page = 0; S.pages = 0; }
+      const cvs = document.createElement("canvas"); m.appendChild(cvs); wireMedia(m, cvs); stage.appendChild(m); openPdf(url, m, cvs); return;
+    } else if (isDoc) {
       // tablettes et téléphones (Android surtout) n'affichent pas un PDF dans un cadre : page grise avec une icône de module manquant
       const inline = navigator.pdfViewerEnabled === true || (navigator.pdfViewerEnabled === undefined && !/Android|iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
       const note = document.createElement("div"); note.className = "note" + (inline ? "" : " big"); const s = document.createElement("span"); s.textContent = T(inline ? "pdfNote" : "pdfNoView");
@@ -283,9 +289,10 @@ function renderStage() {
 // le média garde ses proportions dans la place disponible : les épingles tombent juste
 function layout() {
   const stage = $("stage"), m = stage.querySelector(".media:not(.doc)"); if (!m) return;
-  const el = m.firstElementChild, w = el.videoWidth || el.naturalWidth, h = el.videoHeight || el.naturalHeight; if (!w || !h) return;
+  const el = m.firstElementChild, w = el.videoWidth || el.naturalWidth || (m.classList.contains("pagedoc") && PDF.w), h = el.videoHeight || el.naturalHeight || (m.classList.contains("pagedoc") && PDF.h); if (!w || !h) return;
   const k = Math.min(stage.clientWidth / w, stage.clientHeight / h);
   m.style.width = Math.floor(w * k) + "px"; m.style.height = Math.floor(h * k) + "px";
+  if (m.classList.contains("pagedoc")) pdfPaint();
 }
 if (window.ResizeObserver) new ResizeObserver(layout).observe($("stage")); else window.addEventListener("resize", layout);
 
@@ -294,8 +301,9 @@ function drawMarkers(force) {
   const m = $("stage").querySelector(".media:not(.doc)"), cv = curVersion(); if (!m || !cv) return;
   const v = video(), numbers = numbersOf(cv.v.id), r = fps();
   // sur une vidéo, une épingle n'apparaît que sur l'image exacte de son instant (comme dans l'application)
-  const list = annotationsOf(cv.v.id).filter((a) => !v || a.time == null || Math.abs(Math.round(v.currentTime * r) - Math.round(a.time * r)) < 1);
-  const key = cv.v.id + S.selected + list.map((a) => a.id + a.lamport + numbers.get(a.id)).join();
+  const pdf = m.classList.contains("pagedoc");
+  const list = annotationsOf(cv.v.id).filter((a) => pdf ? (a.page || 0) === S.page : (!v || a.time == null || Math.abs(Math.round(v.currentTime * r) - Math.round(a.time * r)) < 1));
+  const key = cv.v.id + S.page + S.selected + list.map((a) => a.id + a.lamport + numbers.get(a.id)).join();
   if (!force && key === shown && m.querySelector(".pin,.zone")) return;
   shown = key;
   for (const el of m.querySelectorAll(".pin,.zone:not(.draft)")) el.remove();
@@ -329,7 +337,7 @@ function renderMessages() {
     const chip = (cls, text, action) => { const c = document.createElement("button"); c.type = "button"; c.className = "chip " + cls; c.textContent = text; c.onclick = action; row.appendChild(c); return c; };
     if (it.a) {
       const a = it.a; b.onclick = () => select(a);
-      chip("", a.time != null ? "◷ " + fmt(a.time) : label, () => select(a));
+      chip("", a.time != null ? "◷ " + fmt(a.time) : (a.page != null ? `${label} · ${T("page")} ${a.page + 1}` : label), () => select(a));
       chip(a.status === "open" ? "o" : "g", a.status === "open" ? T("open") : T("resolved"), () => record("annotation", { ...a, status: a.status === "open" ? "resolved" : "open" }));
     }
     if (mine) chip("x", "✕", () => { if (it.a && S.selected === x.id) S.selected = null; record(it.a ? "annotation" : "message", { ...x, deleted: true }); }).title = T("delete");
@@ -340,6 +348,7 @@ function renderMessages() {
 }
 function select(a) {
   S.selected = a.id; const v = video(); if (v && a.time != null) { v.pause(); v.currentTime = a.time; }
+  if (a.page != null && a.page !== S.page && PDF.doc) { gotoPage(a.page); return; }
   drawMarkers(true); renderMessages();
 }
 
@@ -371,7 +380,8 @@ const scrubTo = (e) => { const v = video(); if (!v || !v.duration) return; const
 $("scrub").addEventListener("pointerdown", (e) => { $("scrub").setPointerCapture(e.pointerId); scrubTo(e); });
 $("scrub").addEventListener("pointermove", (e) => { if ($("scrub").hasPointerCapture(e.pointerId)) scrubTo(e); });
 document.addEventListener("keydown", (e) => {
-  if (e.metaKey || e.ctrlKey || e.altKey || !video() || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(e.target.tagName)) return;
+  if (!video()) { if (PDF.doc && (e.code === "ArrowLeft" || e.code === "ArrowRight")) { e.preventDefault(); gotoPage(S.page + (e.code === "ArrowLeft" ? -1 : 1)); } return; }
   if (e.code === "Space") { e.preventDefault(); toggle(); }
   else if (e.code === "ArrowLeft" || e.code === "ArrowRight") { e.preventDefault(); stepFrame((e.code === "ArrowLeft" ? -1 : 1) * (e.shiftKey ? 10 : 1)); }
 });
@@ -400,18 +410,19 @@ function wireMedia(m, target) {
 function blank(cv, vid) {
   const a = { id: newId(), versionID: cv.v.id, author: S.me, deleted: false, created: iso(), text: "", status: "open", kind: "pin", w: 0, h: 0 };
   if (vid) a.time = vid.currentTime;
+  if (nameOf(cv).endsWith(".pdf") && PDF.doc) a.page = S.page;
   return a;
 }
 
 function tool(t) { S.tool = t; for (const [id, k] of [["tpin", "pin"], ["tzone", "zone"]]) { $(id).classList.toggle("on", t === k); $(id).setAttribute("aria-pressed", t === k); } }
 $("tpin").onclick = () => tool("pin"); $("tzone").onclick = () => tool("zone");
-$("versions").onchange = () => { S.versionID = $("versions").value; S.selected = null; $("follow").checked = false; render(); };
+$("versions").onchange = () => { S.page = 0; S.versionID = $("versions").value; S.selected = null; $("follow").checked = false; render(); };
 $("follow").onchange = () => { if ($("follow").checked && S.cursor) onCursor(S.cursor); };
 $("form").onsubmit = (e) => {
   e.preventDefault(); const t = $("text").value.trim(), cv = curVersion(); if (!t || !cv) return;
   const sel = S.selected && S.annotations.get(S.selected);
   if (sel && !sel.deleted && sel.versionID === cv.v.id) record("message", { id: newId(), versionID: cv.v.id, author: S.me, annotationID: S.selected, text: t, deleted: false, created: iso() });
-  else if (nameOf(cv).endsWith(".pdf")) record("message", { id: newId(), versionID: cv.v.id, author: S.me, text: t, deleted: false, created: iso() });
+  else if (nameOf(cv).endsWith(".pdf") && !PDF.doc) record("message", { id: newId(), versionID: cv.v.id, author: S.me, text: t, deleted: false, created: iso() });
   else {          // aucune épingle sélectionnée : une est posée au centre, à l'image affichée (comme dans l'application)
     const vid = video(); if (vid) vid.pause();
     const a = { ...blank(cv, vid), x: 0.5, y: 0.5, text: t }; S.selected = a.id; record("annotation", a);
@@ -419,3 +430,40 @@ $("form").onsubmit = (e) => {
   $("text").value = "";
 };
 window.__mframes = S;   // pour les essais automatiques
+
+// ---------- PDF : pdf.js (chargé à la demande), une page à la fois ; les épingles et zones se posent comme sur une image ----------
+const BLOBS = new Map();      // la CSP interdit de relire une adresse blob: par fetch : on garde le Blob
+const PDF = { ok: undefined, lib: null, doc: null, url: "", w: 0, h: 0, token: 0, timer: 0, drawn: "" };
+const loadScript = (src) => new Promise((ok, ko) => { const el = document.createElement("script"); el.src = src; el.onload = ok; el.onerror = ko; document.head.appendChild(el); });
+async function openPdf(url, m, cvs) {
+  PDF.doc = null; PDF.url = url; PDF.drawn = ""; PDF.w = PDF.h = 0;
+  try {
+    if (!PDF.lib) { await loadScript("pdf.min.js"); PDF.lib = window.pdfjsLib; PDF.lib.GlobalWorkerOptions.workerSrc = "pdf.worker.min.js"; }
+    const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsArrayBuffer(BLOBS.get(url)); });
+    const doc = await PDF.lib.getDocument({ data, isEvalSupported: false, disableFontFace: true }).promise;
+    if (PDF.url !== url) return;
+    PDF.doc = doc; S.pages = doc.numPages; S.page = Math.min(S.page, S.pages - 1);
+    await pdfSize(); render();
+  } catch (e) { console.error(e); PDF.ok = false; PDF.doc = null; PDF.url = ""; m.remove(); render(); }      // navigateur trop ancien : retour au bouton « Ouvrir le PDF »
+}
+async function pdfSize() { const page = await PDF.doc.getPage(S.page + 1), v = page.getViewport({ scale: 1 }); PDF.w = v.width; PDF.h = v.height; }
+function pdfPaint() { clearTimeout(PDF.timer); PDF.timer = setTimeout(pdfDraw, 120); }
+async function pdfDraw() {
+  const m = $("stage").querySelector(".pagedoc"); if (!m || !PDF.doc) return;
+  const cvs = m.firstElementChild, token = ++PDF.token, k = Math.min(window.devicePixelRatio || 1, 2);
+  const wCss = m.clientWidth; if (!wCss) return;
+  const key = PDF.url + S.page + wCss; if (key === PDF.drawn) return;
+  const page = await PDF.doc.getPage(S.page + 1), base = page.getViewport({ scale: 1 }), vp = page.getViewport({ scale: wCss / base.width * k });
+  if (token !== PDF.token) return;
+  const off = document.createElement("canvas"); off.width = Math.floor(vp.width); off.height = Math.floor(vp.height);
+  await page.render({ canvasContext: off.getContext("2d"), viewport: vp, background: "#ffffff" }).promise;
+  if (token !== PDF.token) return;
+  cvs.width = off.width; cvs.height = off.height; cvs.getContext("2d").drawImage(off, 0, 0); PDF.drawn = key;
+}
+async function gotoPage(n) {
+  if (!PDF.doc) return; n = Math.max(0, Math.min(S.pages - 1, n)); if (n === S.page) return;
+  S.page = n; S.selected = S.selected && (S.annotations.get(S.selected) || {}).page === n ? S.selected : null;
+  await pdfSize(); layout(); drawMarkers(true); updatePager(); renderMessages();
+}
+function updatePager() { $("pnum").textContent = `${S.page + 1} / ${S.pages}`; $("pprev").disabled = S.page <= 0; $("pnext").disabled = S.page >= S.pages - 1; $("pager").classList.toggle("hidden", !PDF.doc || S.pages < 2); }
+$("pprev").onclick = () => gotoPage(S.page - 1); $("pnext").onclick = () => gotoPage(S.page + 1);

@@ -117,7 +117,7 @@ final class WebServer {
 
     /// La page n'exécute que ses propres fichiers et ne parle qu'à son hôte ; elle ne peut pas être encadrée par un autre site.
     private static let securityHeaders = "Cache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nX-Frame-Options: DENY\r\n"
-        + "Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n"
+        + "Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' ws: wss:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\r\n"
 
     private func respond(_ c: NWConnection, _ status: String, mime: String, body: Data) {
         var out = Data("HTTP/1.1 \(status)\r\nContent-Type: \(mime)\r\nContent-Length: \(body.count)\r\n\(Self.securityHeaders)Connection: close\r\n\r\n".utf8)
@@ -142,7 +142,7 @@ final class WebServer {
             return
         }
         let files: [String: (String, String)] = ["/": ("index.html", "text/html; charset=utf-8"), "/index.html": ("index.html", "text/html; charset=utf-8"), "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-                                                 "/crypto.js": ("crypto.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")]
+                                                 "/crypto.js": ("crypto.js", "text/javascript; charset=utf-8"), "/pdf.min.js": ("pdf.min.js", "text/javascript; charset=utf-8"), "/pdf.worker.min.js": ("pdf.worker.min.js", "text/javascript; charset=utf-8"), "/style.css": ("style.css", "text/css; charset=utf-8")]
         guard let (name, mime) = files[path], let data = try? Data(contentsOf: root.appendingPathComponent(name)) else { return respond(c, "404 Not Found", mime: "text/plain", body: Data("introuvable".utf8)) }
         respond(c, "200 OK", mime: mime, body: data)
     }

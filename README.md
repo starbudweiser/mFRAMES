@@ -37,7 +37,7 @@ Essayé pour de bon (16/11/2026) :
 Pas essayé :
 - **Premiere Pro** (panneau UXP) : validé dans Premiere Pro 2027 (marqueurs créés sur la séquence) . **Final Cut Pro** : non installé, pas de Workflow Extension (import des marqueurs par FCPXML, que Resolve accepte comme timeline mais sans les marqueurs : pour Resolve, utiliser le script).
 - **Deux machines** : validé entre le Mac (hôte) et une machine virtuelle macOS Sequoia (UTM, autre système, pile réseau distincte) : connexion, 6 retours reçus, copie du proxy vérifiée par empreinte, annotation renvoyée. Pas encore essayé entre deux Mac physiques ni à travers Internet (procédure : `tests/deux_processus.sh`).
-- Lecture par calques des PSD / AI (aperçu composite) ; PDF dans le client navigateur sans épingles (lecteur du navigateur).
+- Lecture par calques des PSD / AI (aperçu composite) ; PDF dans le client navigateur : lecture page par page avec épingles et zones (pdf.js, Apache 2.0, embarqué).
 - À venir : portage Windows de l'hôte, WebRTC, équipes et historique partagé.
 
 ## Développement
