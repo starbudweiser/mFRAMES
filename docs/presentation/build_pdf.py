@@ -21,7 +21,7 @@ def shot(p, rect, img):
 def foot(p, n): p.insert_text((60, H - 24), "mREVIEW  ·  DESKTOP MAC TOOLKIT", fontsize=11, color=rgb(DIM)); p.insert_text((W - 90, H - 24), f"{n} / 8", fontsize=11, color=rgb(DIM))
 
 # 1 couverture
-p = page(); html(p, (60, 70, 560, 330), f"<p class='k'>REVIEW ET ANNOTATION EN DIRECT</p><h1 style='font-size:84px'><span class='a'>m</span>FRAMES</h1><p style='font-size:24px'>Faites relire vos vidéos, images, PDF et maquettes par vos clients, et par votre IA, image par image.</p>")
+p = page(); html(p, (60, 70, 560, 330), f"<p class='k'>REVIEW ET ANNOTATION EN DIRECT</p><h1 style='font-size:84px'><span class='a'>m</span>REVIEW</h1><p style='font-size:24px'>Faites relire vos vidéos, images, PDF et maquettes par vos clients, et par votre IA, image par image.</p>")
 html(p, (60, 440, 520, 640), "<p>Application macOS native · réseau direct ou relais auto-hébergé · aucun hébergement imposé</p>")
 shot(p, (610, 150, 1240, 560), "cap-sombre.png"); foot(p, 1)
 
@@ -67,5 +67,5 @@ html(p, (60, 655, 1220, 700), "<p style='font-size:12px'>Comparaison par catégo
 
 # 8 distribution
 p = page(); html(p, (60, 60, 1220, 330), "<p class='k'>CONÇU POUR ÊTRE DIFFUSÉ</p><h2>Rien de codé en dur, tout se règle</h2><ul><li>Point de rencontre, serveurs STUN / TURN, ports, proxy : modes « réseau local seulement » ou « relais seulement »</li><li>Relais : un petit exécutable ou conteneur que chacun peut héberger</li><li>Protocole de session ouvert et versionné : base d'un client web, d'une app cliente, d'un futur portage Windows</li><li>Français, anglais, espagnol, italien, selon la langue du Mac</li><li>Notarisée par Apple, mise à jour automatique</li></ul>")
-html(p, (60, 460, 1220, 600), "<h1 style='font-size:64px'><span class='a'>m</span>FRAMES</h1><p>Review et annotation en direct avec vos clients.</p>"); foot(p, 8)
+html(p, (60, 460, 1220, 600), "<h1 style='font-size:64px'><span class='a'>m</span>REVIEW</h1><p>Review et annotation en direct avec vos clients.</p>"); foot(p, 8)
 doc.save("mREVIEW_Presentation.pdf"); print("OK", len(doc), "pages")

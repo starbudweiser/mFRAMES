@@ -45,7 +45,7 @@ def cross(p, cx, cy):
     p.draw_circle((cx, cy), 12, fill=rgb("#e3e9e7"), color=None)
     p.draw_line((cx - 4.5, cy - 4.5), (cx + 4.5, cy + 4.5), color=rgb("#8a9b97"), width=2.4); p.draw_line((cx - 4.5, cy + 4.5), (cx + 4.5, cy - 4.5), color=rgb("#8a9b97"), width=2.4)
 def brand(p, x, y, size=30, color=INK, m=TEAL):
-    html(p, (x, y, x + 300, y + size * 1.6), f"<div class='r' style='font-size:{size}px;color:{color}'><span style='color:{m}'>m</span>FRAMES</div>")
+    html(p, (x, y, x + 300, y + size * 1.6), f"<div class='r' style='font-size:{size}px;color:{color}'><span style='color:{m}'>m</span>REVIEW</div>")
 def foot(p, n, dark=False):
     c = "#d9f5ef" if dark else DIM
     html(p, (60, H - 40, 700, H - 14), f"<p style='font-size:11px;color:{c}'>mREVIEW · DESKTOP MAC TOOLKIT · Review et annotation en direct</p>")
@@ -57,7 +57,7 @@ gradient("work/g1.png", 300, 210, TEAL, TEAL2); gradient("work/g2.png", 300, 210
 p = new(); p.insert_image(p.rect, filename="work/g1.png")
 p.draw_circle((1000, 120), 260, fill=(1, 0.6, 0.1), color=None, fill_opacity=0.16); p.draw_circle((130, 760), 220, fill=(1, 1, 1), color=None, fill_opacity=0.08)
 p.insert_image(fitz.Rect(60, 56, 124, 120), filename="icon.png")
-html(p, (60, 150, 560, 480), "<div class='w'><p style='font-family:R;letter-spacing:3px;font-size:14px;color:#d9f5ef'>REVIEW ET ANNOTATION EN DIRECT</p><h1 style='font-size:92px'><span class='o'>m</span>FRAMES</h1><p style='font-size:26px;line-height:1.3;color:#fff;margin-top:14px'>Le retour client, <b>image par image</b>. Sans rien téléverser.</p></div>")
+html(p, (60, 150, 560, 480), "<div class='w'><p style='font-family:R;letter-spacing:3px;font-size:14px;color:#d9f5ef'>REVIEW ET ANNOTATION EN DIRECT</p><h1 style='font-size:92px'><span class='o'>m</span>REVIEW</h1><p style='font-size:26px;line-height:1.3;color:#fff;margin-top:14px'>Le retour client, <b>image par image</b>. Sans rien téléverser.</p></div>")
 html(p, (60, 540, 440, 760), "<div class='w'><p>Vidéo, photo, PDF, maquettes PSD / AI.<br>Pour vous, vos clients et votre IA.</p><p style='margin-top:18px;font-family:R;font-size:15px;color:#fff'>Application macOS native</p></div>")
 place(p, "cap-sombre.png", 470, 440, 820, "c1"); foot(p, 1, True)
 
@@ -118,7 +118,7 @@ html(p, (60, 712, 1131, 770), "<p style='font-size:11px'>Comparaison par catégo
 # 6 — fin
 p = new(); p.insert_image(p.rect, filename="work/g1.png"); p.draw_circle((200, 700), 300, fill=(1, 1, 1), color=None, fill_opacity=0.07)
 p.insert_image(fitz.Rect(60, 70, 150, 160), filename="icon.png")
-html(p, (60, 190, 700, 430), "<div class='w'><h1 style='font-size:76px'><span class='o'>m</span>FRAMES</h1><p style='font-size:24px;color:#fff;margin-top:12px'>Review et annotation en direct avec vos clients.</p></div>")
+html(p, (60, 190, 700, 430), "<div class='w'><h1 style='font-size:76px'><span class='o'>m</span>REVIEW</h1><p style='font-size:24px;color:#fff;margin-top:12px'>Review et annotation en direct avec vos clients.</p></div>")
 facts = [("Distribuable", "Rien de codé en dur : serveurs, ports, proxy, modes réseau local ou relais."), ("Ouvert", "Protocole de session documenté et versionné ; relais auto-hébergeable."), ("Soigné", "Français, anglais, espagnol, italien. Notarisée, mise à jour automatique.")]
 for i, (t, d) in enumerate(facts):
     x = 60 + i * 380; p.draw_rect(fitz.Rect(x, 560, x + 350, 720), fill=(1, 1, 1), color=None, radius=0.08, fill_opacity=0.14)
