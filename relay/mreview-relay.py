@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mframes-relay : point de rencontre et relais aveugle de mFRAMES (à héberger soi-même : NAS, VPS, Docker).
+"""mreview-relay : point de rencontre et relais aveugle de mREVIEW (à héberger soi-même : NAS, VPS, Docker).
 
 Il met en relation un prestataire (hôte) et son client lorsque leurs réseaux interdisent la connexion directe (CGNAT, pare-feu).
 Il ne voit passer que des trames chiffrées de bout en bout (AES-GCM) : ni média, ni texte, ni clé. Il ne stocke rien et ne journalise ni adresses ni contenu.
@@ -9,7 +9,7 @@ Protocole (texte, une ligne, puis octets relayés tels quels) :
   client → « JOIN <salle> » ; reçoit « OK » (ou « NOHOST »), puis la liaison devient transparente
 La salle est une empreinte dérivée du secret d'invitation, jamais le secret lui-même.
 
-Usage : python3 mframes-relay.py [--host 0.0.0.0] [--port 7766]
+Usage : python3 mreview-relay.py [--host 0.0.0.0] [--port 7766]
 """
 import argparse, asyncio, collections, re, sys
 
@@ -81,12 +81,12 @@ async def client(reader, writer):
 
 async def main(host, port):
     srv = await asyncio.start_server(client, host, port, limit=1 << 16)
-    print(f"mframes-relay en écoute sur {host}:{srv.sockets[0].getsockname()[1]}", flush=True)
+    print(f"mreview-relay en écoute sur {host}:{srv.sockets[0].getsockname()[1]}", flush=True)
     async with srv:
         await srv.serve_forever()
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="Relais aveugle mFRAMES")
+    ap = argparse.ArgumentParser(description="Relais aveugle mREVIEW")
     ap.add_argument("--host", default="0.0.0.0"); ap.add_argument("--port", type=int, default=7766)
     a = ap.parse_args()
     try: asyncio.run(main(a.host, a.port))

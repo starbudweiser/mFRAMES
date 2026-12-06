@@ -1,4 +1,4 @@
-// mFRAMES — modèle de l'appli : projets, sélection, session en cours, apparence, lecteur partagé.
+// mREVIEW — modèle de l'appli : projets, sélection, session en cours, apparence, lecteur partagé.
 import AppKit
 import AVFoundation
 import PDFKit
@@ -10,7 +10,7 @@ enum Appearance: String, CaseIterable { case clair, sombre, auto }
 @MainActor
 final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     static let isDev = (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
-    static let appName = isDev ? "mFRAMES DEV" : "mFRAMES"
+    static let appName = isDev ? "mREVIEW DEV" : "mREVIEW"
     static let shared = AppModel()
 
     let store: ReviewStore
@@ -60,9 +60,10 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
     var version: ProjectVersion? { project?.versions.first { $0.id == selectedVersionID } ?? project?.currentVersion }
 
     init() {
+        LegacyMigration.run()
         let dir = ReviewStore.dataDir(name: AppModel.appName)
         let name = UserDefaults.standard.string(forKey: "authorName") ?? NSFullUserName()
-        store = ReviewStore(dir: dir, authorName: name.isEmpty ? NSUserName() : name, keyService: Bundle.main.bundleIdentifier ?? "fr.stephan.mframes")
+        store = ReviewStore(dir: dir, authorName: name.isEmpty ? NSUserName() : name, keyService: Bundle.main.bundleIdentifier ?? "fr.stephan.mreview")
         network = NetworkConfig.load(dir: dir)
         appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .sombre
         store.objectWillChange.sink { [weak self] _ in DispatchQueue.main.async { self?.objectWillChange.send() } }.store(in: &bag)
@@ -80,7 +81,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         return r > 1 ? Double(r) : 25
     }
 
-    func applyBridge() { if bridgeEnabled { try? bridge.start(port: UInt16(ProcessInfo.processInfo.environment["MFRAMES_BRIDGE_PORT"] ?? "") ?? Bridge.defaultPort) } else { bridge.stop() } }
+    func applyBridge() { if bridgeEnabled { try? bridge.start(port: UInt16(ProcessInfo.processInfo.environment["MREVIEW_BRIDGE_PORT"] ?? "") ?? Bridge.defaultPort) } else { bridge.stop() } }
 
     // MARK: Pont local (BridgeBackend)
 

@@ -1,4 +1,4 @@
-// mFRAMES — fenêtre principale (maquette 1 : « Session en direct ») : panneau des projets, capsules d'état, carte du média, retours en bulles.
+// mREVIEW — fenêtre principale (maquette 1 : « Session en direct ») : panneau des projets, capsules d'état, carte du média, retours en bulles.
 import SwiftUI
 import AVKit
 import CoreImage.CIFilterBuiltins
@@ -47,7 +47,7 @@ struct ProjectPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
             // nom de l'appli : centré dans la largeur du panneau, sur l'axe des boutons de la fenêtre (centre à 23 px du haut du panneau)
-            brandText("mFRAMES").font(.system(size: 14, weight: .bold)).lineLimit(1)
+            brandText("mREVIEW").font(.system(size: 14, weight: .bold)).lineLimit(1)
                 .frame(maxWidth: .infinity).frame(height: M.topRow - 10).offset(y: -6)
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Theme.text2)

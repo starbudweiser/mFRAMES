@@ -1,4 +1,4 @@
-// mFRAMES — réglages réseau : tout ce qui touche à l'infrastructure est configurable (produit distribuable, pas seulement pour un poste).
+// mREVIEW — réglages réseau : tout ce qui touche à l'infrastructure est configurable (produit distribuable, pas seulement pour un poste).
 // Valeurs par défaut : fonctionnent sans réglage sur un réseau domestique (découverte locale, connexion directe).
 import Foundation
 

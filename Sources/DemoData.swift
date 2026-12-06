@@ -1,11 +1,11 @@
-// mFRAMES — données de démonstration (MFRAMES_DEMO=1) : une image, des retours d'un client fictif. Sert aux captures et aux essais sans fenêtre.
+// mREVIEW — données de démonstration (MREVIEW_DEMO=1) : une image, des retours d'un client fictif. Sert aux captures et aux essais sans fenêtre.
 import AppKit
 
 @MainActor
 enum DemoData {
     /// Texte de démonstration : français sur un Mac en français, anglais sinon (captures en anglais).
     private static func D(_ fr: String, _ en: String) -> String { L.lang == .fr ? fr : en }
-    static var enabled: Bool { ProcessInfo.processInfo.environment["MFRAMES_DEMO"] != nil }
+    static var enabled: Bool { ProcessInfo.processInfo.environment["MREVIEW_DEMO"] != nil }
 
     static func load(into model: AppModel) {
         let dir = model.store.dir
@@ -29,7 +29,7 @@ enum DemoData {
         let p3 = Project(id: UUID(), name: "Catalogue", client: "Boutique Aurore", kind: .pdf, versions: [ProjectVersion(id: UUID(), number: 2, path: "", proxyPath: nil, date: Date())], created: Date())
         let p4 = Project(id: UUID(), name: "Logo", client: "Maison Verne", kind: .design, versions: [ProjectVersion(id: UUID(), number: 1, path: "", proxyPath: nil, date: Date())], created: Date())
         model.store.projects = [p, p2, p3, p4]
-        if ProcessInfo.processInfo.environment["MFRAMES_DEMO_SELECT"] == "spot" { model.selectedProjectID = p2.id; model.selectedVersionID = p2.versions[0].id }
+        if ProcessInfo.processInfo.environment["MREVIEW_DEMO_SELECT"] == "spot" { model.selectedProjectID = p2.id; model.selectedVersionID = p2.versions[0].id }
         else { model.selectedProjectID = p.id; model.selectedVersionID = v2.id }
 
         // retours de Marie (auteur fictif), reçus comme s'ils venaient du réseau

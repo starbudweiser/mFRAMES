@@ -1,4 +1,4 @@
-// mFRAMES — client navigateur : serveur web intégré (pages statiques + WebSocket) pour les clients sans installation.
+// mREVIEW — client navigateur : serveur web intégré (pages statiques + WebSocket) pour les clients sans installation.
 // La page et le protocole sont les mêmes que pour l'app cliente : trames AES-GCM, clé dérivée du secret de l'invitation (dans le fragment du lien,
 // jamais envoyé au serveur). Sans le secret, le WebSocket ne donne rien : la première trame est refusée et la liaison coupée.
 import Foundation
@@ -74,7 +74,7 @@ final class WebServer {
     init(engine: SessionEngine, root: URL) { self.engine = engine; self.root = root; queue = engine.queue }
 
     static func defaultRoot() -> URL {
-        if let e = ProcessInfo.processInfo.environment["MFRAMES_WEB_DIR"] { return URL(fileURLWithPath: e) }
+        if let e = ProcessInfo.processInfo.environment["MREVIEW_WEB_DIR"] { return URL(fileURLWithPath: e) }
         return (Bundle.main.resourceURL ?? URL(fileURLWithPath: ".")).appendingPathComponent("Web")
     }
 

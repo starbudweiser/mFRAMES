@@ -1,4 +1,4 @@
-// mFRAMES — session en direct entre le prestataire (hôte) et le client, en pair-à-pair, chiffrée de bout en bout.
+// mREVIEW — session en direct entre le prestataire (hôte) et le client, en pair-à-pair, chiffrée de bout en bout.
 // Transport : Network.framework (TCP) sur le réseau local ou par adresse directe ; annonce Bonjour pour la découverte.
 // Chiffrement : AES-GCM, clé dérivée (HKDF) du secret de l'invitation ; chaque message porte un compteur croissant (anti-rejeu).
 // Coupure : le client se reconnecte seul (délais croissants) ; à chaque connexion, les deux côtés échangent ce qu'ils ont (`have`)
@@ -70,14 +70,14 @@ struct Invitation: Equatable {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: secret), salt: Data("mFRAMES-session-v1".utf8), info: Data(code.utf8), outputByteCount: 32)
     }
     var link: String {
-        var c = URLComponents(); c.scheme = "mframes"; c.host = "join"
+        var c = URLComponents(); c.scheme = "mreview"; c.host = "join"
         c.queryItems = [URLQueryItem(name: "c", value: code), URLQueryItem(name: "k", value: secret.base64EncodedString().replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")),
                         URLQueryItem(name: "h", value: host), URLQueryItem(name: "p", value: port.map(String.init)), URLQueryItem(name: "ph", value: publicHost), URLQueryItem(name: "r", value: relay)].filter { $0.value != nil }
         return c.url?.absoluteString ?? ""
     }
     init(code: String, secret: Data, host: String?, port: UInt16?, publicHost: String? = nil, relay: String? = nil) { self.code = code; self.secret = secret; self.host = host; self.port = port; self.publicHost = publicHost; self.relay = relay }
     init?(link: String) {
-        guard let c = URLComponents(string: link), c.scheme == "mframes", let items = c.queryItems else { return nil }
+        guard let c = URLComponents(string: link), ["mreview", "mframes"].contains(c.scheme ?? ""), let items = c.queryItems else { return nil }
         func v(_ n: String) -> String? { items.first { $0.name == n }?.value }
         guard let code = v("c"), let k = v("k") else { return nil }
         var b = k.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
@@ -264,7 +264,7 @@ final class SessionEngine {
     let store: ReviewStore
     var invitation: Invitation
     /// Fil unique de la session : écoute, serveur web et liaisons y travaillent (aucun accès concurrent aux liaisons).
-    let queue = DispatchQueue(label: "mframes.session")
+    let queue = DispatchQueue(label: "mreview.session")
     private var previousOnLocalOp: ((Op) -> Void)?
     private var seenNonces = Set<Data>()
     static let maxLinks = 24
@@ -316,7 +316,7 @@ final class SessionEngine {
         if let u = URL(string: config.proxy), let h = u.host, let port = u.port, let pp = NWEndpoint.Port(rawValue: UInt16(port)) {
             let ep = NWEndpoint.hostPort(host: NWEndpoint.Host(h), port: pp)
             let pc = (u.scheme ?? "").hasPrefix("socks") ? ProxyConfiguration(socksv5Proxy: ep) : ProxyConfiguration(httpCONNECTProxy: ep, tlsOptions: nil)
-            let ctx = NWParameters.PrivacyContext(description: "mFRAMES"); ctx.proxyConfigurations = [pc]
+            let ctx = NWParameters.PrivacyContext(description: "mREVIEW"); ctx.proxyConfigurations = [pc]
             p.setPrivacyContext(ctx)
         }
         return p
@@ -353,7 +353,7 @@ final class SessionEngine {
         var listenerOut: NWListener?
         if config.mode != .relayOnly {
             let l = try NWListener(using: SessionEngine.tcpParams(), on: port == 0 ? .any : NWEndpoint.Port(rawValue: port)!)
-            if bonjour { l.service = NWListener.Service(name: "mFRAMES-\(invitation.code)", type: "_mframes._tcp") }
+            if bonjour { l.service = NWListener.Service(name: "mREVIEW-\(invitation.code)", type: "_mframes._tcp") }
             l.newConnectionHandler = { [weak self] c in self?.accept(c) }
             l.stateUpdateHandler = { [weak self, weak l] st in
                 if case .ready = st, let p = l?.port?.rawValue { self?.invitation.port = p; self?.state = .listening(p) }

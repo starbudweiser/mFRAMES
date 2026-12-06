@@ -1,4 +1,4 @@
-// mFRAMES — Flat Round Design (famille Flat Mat de Socle, plus arrondie et plus colorée) : couleurs, rayons, surfaces mates.
+// mREVIEW — Flat Round Design (famille Flat Mat de Socle, plus arrondie et plus colorée) : couleurs, rayons, surfaces mates.
 // Valeurs des maquettes validées le 16/11/2026 (maquettes/maquettes-v4.html) ; surfaces opaques, filet de 0,5 px, ombre seulement pour ce qui flotte.
 import AppKit
 import SwiftUI
@@ -61,7 +61,7 @@ enum Theme {
     static let send = Color(hex: 0x276038)             // vert de réussite de Socle, texte blanc lisible dans les deux thèmes
     static let red = Color(nsColor: .systemRed)
     static let orange = dyn(0xff9f0a, 0xc46a00)
-    /// Couleur de marque : la lettre minuscule du nom « mFRAMES » (règle « Nom de l'appli »).
+    /// Couleur de marque : la lettre minuscule du nom « mREVIEW » (règle « Nom de l'appli »).
     static let brand = dyn(0x2dd4bf, 0x0d9488)
     static let brandNS = NSColor(name: nil) { a in a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(srgbRed: 0x2d / 255, green: 0xd4 / 255, blue: 0xbf / 255, alpha: 1) : NSColor(srgbRed: 0x0d / 255, green: 0x94 / 255, blue: 0x88 / 255, alpha: 1) }
     static let palette: [Color] = [Color(hex: 0x5e5ce6), Color(hex: 0xff9f0a), Color(hex: 0xff453a), Color(hex: 0x30b0c7), Color(hex: 0xbf5af2), Color(hex: 0xd63384)]     // pas de vert : réservé aux retours résolus
@@ -72,11 +72,11 @@ extension Color {
     init(hex: UInt32) { self.init(.sRGB, red: Double((hex >> 16) & 0xff) / 255, green: Double((hex >> 8) & 0xff) / 255, blue: Double(hex & 0xff) / 255) }
 }
 
-/// Texte où la lettre minuscule du nom « mFRAMES » prend la couleur de marque.
+/// Texte où la lettre minuscule du nom « mREVIEW » prend la couleur de marque.
 func brandText(_ s: String) -> Text {
     var a = AttributedString(s)
     var from = a.startIndex
-    while let r = a[from...].range(of: "mFRAMES") {
+    while let r = a[from...].range(of: "mREVIEW") {
         a[r.lowerBound ..< a.index(r.lowerBound, offsetByCharacters: 1)].foregroundColor = Theme.brand
         from = r.upperBound
     }

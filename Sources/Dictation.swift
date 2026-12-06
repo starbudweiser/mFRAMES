@@ -1,4 +1,4 @@
-// mFRAMES — dictée vocale des commentaires (micro + reconnaissance vocale d'Apple, sur l'appareil quand c'est possible).
+// mREVIEW — dictée vocale des commentaires (micro + reconnaissance vocale d'Apple, sur l'appareil quand c'est possible).
 import Foundation
 import AppKit
 import AVFoundation

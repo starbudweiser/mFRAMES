@@ -1,4 +1,4 @@
-/* mFRAMES web — Flat Round Design (clair / sombre selon le navigateur), mêmes mesures que l'application */
+/* mREVIEW web — Flat Round Design (clair / sombre selon le navigateur), mêmes mesures que l'application */
 :root{color-scheme:light dark;--chat:#ece3d0;--win:#f7f1e3;--solid:#f7f1e3;--fill:rgba(43,38,25,.08);--fill2:rgba(43,38,25,.15);--sep:#d6c9ab;--t:#2b2619;--t2:#5c533d;--t3:#6e644d;--acc:#0369a1;--acct:#075985;--grn:#1f7a38;--org:#a35a00;--red:#d92d20;--brand:#0d9488;--stage:#e6dcc4}
 @media (prefers-color-scheme:dark){:root{--chat:#131316;--win:#1c1c1f;--solid:#232327;--fill:rgba(255,255,255,.08);--fill2:rgba(255,255,255,.15);--sep:rgba(255,255,255,.11);--t:#f5f5f7;--t2:rgba(235,235,245,.64);--t3:rgba(235,235,245,.4);--acc:#0369a1;--acct:#38bdf8;--grn:#30d158;--org:#ff9f0a;--red:#ff453a;--brand:#2dd4bf;--stage:#0c0c0e}}
 *{box-sizing:border-box;margin:0;padding:0}

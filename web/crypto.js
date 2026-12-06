@@ -1,4 +1,4 @@
-// mFRAMES — chiffrement du client navigateur : SHA-256, HKDF, AES-256-GCM (compatibles avec CryptoKit côté app).
+// mREVIEW — chiffrement du client navigateur : SHA-256, HKDF, AES-256-GCM (compatibles avec CryptoKit côté app).
 // WebCrypto quand le contexte est sécurisé (https, localhost) ; sinon implémentation JavaScript (une page http sur le réseau local n'a pas `crypto.subtle`).
 (function (root) {
   "use strict";

@@ -1,13 +1,13 @@
-"""Essai de bout en bout du client navigateur : hôte réel (mFRAMES --web-demo) + Chromium sans fenêtre (Playwright).
+"""Essai de bout en bout du client navigateur : hôte réel (mREVIEW --web-demo) + Chromium sans fenêtre (Playwright).
 Vérifie : page servie, copie du proxy, annotations de l'hôte affichées, annotation et message du navigateur reçus par l'hôte,
 reconnexion après coupure, clé fausse refusée."""
 import os, re, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-binary = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "mFRAMES DEV.app/Contents/MacOS/mFRAMES")
-env = dict(os.environ, MFRAMES_WEB_DIR=os.path.join(root, "web"))
-try: os.remove("/tmp/mframes-web-stop")
+binary = sys.argv[1] if len(sys.argv) > 1 else os.path.join(root, "mREVIEW DEV.app/Contents/MacOS/mREVIEW")
+env = dict(os.environ, MREVIEW_WEB_DIR=os.path.join(root, "web"))
+try: os.remove("/tmp/mreview-web-stop")
 except FileNotFoundError: pass
 host = subprocess.Popen([binary, "--web-demo", "90"], stdout=subprocess.PIPE, text=True, env=env)
 fails = 0
@@ -22,7 +22,7 @@ try:
         if line.startswith("WEB_URL="): url = line.split("=", 1)[1].strip()
         if line.startswith("WEB_BAD_URL="): bad = line.split("=", 1)[1].strip(); break
     check(bool(url and bad), "l'hôte annonce l'adresse du client navigateur")
-    lan = os.environ.get("MFRAMES_E2E_HOST")      # adresse du réseau local : contexte non sécurisé, donc chiffrement en JavaScript pur
+    lan = os.environ.get("MREVIEW_E2E_HOST")      # adresse du réseau local : contexte non sécurisé, donc chiffrement en JavaScript pur
     if lan: url = url.replace("127.0.0.1", lan); bad = bad.replace("127.0.0.1", lan)
     with sync_playwright() as p:
         b = p.chromium.launch()
@@ -58,7 +58,7 @@ try:
         check("m" in got, "le message du navigateur arrive chez le prestataire")
         check(page.locator(".pin").count() == 4, "la nouvelle épingle apparaît aussi chez le client")
         # coupure
-        page.evaluate("__mframes.ws.close()")
+        page.evaluate("__mreview.ws.close()")
         page.wait_for_selector("#banner:not(.hidden)", timeout=5000)
         check("Connexion perdue" in page.inner_text("#banner"), "coupure : le bandeau « connexion perdue » s'affiche")
         page.wait_for_function("document.querySelector('#peerdot').classList.contains('on')", timeout=15000)
@@ -72,10 +72,10 @@ try:
         check(page2.locator(".pin").count() == 0 and page2.inner_text("#peername") != "Stéphan", "un navigateur sans la bonne clé ne reçoit rien")
         b.close()
 finally:
-    open("/tmp/mframes-web-stop", "w").close()
+    open("/tmp/mreview-web-stop", "w").close()
     try: host.wait(timeout=10)
     except Exception: host.kill()
-    try: os.remove("/tmp/mframes-web-stop")
+    try: os.remove("/tmp/mreview-web-stop")
     except FileNotFoundError: pass
 print("TOUT PASSE" if fails == 0 else f"{fails} ÉCHEC(S)")
 sys.exit(0 if fails == 0 else 1)

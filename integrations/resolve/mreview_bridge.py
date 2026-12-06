@@ -1,4 +1,4 @@
-"""Client du pont local mFRAMES (API /v1) pour les scripts DaVinci Resolve. Bibliothèque standard seulement."""
+"""Client du pont local mREVIEW (API /v1) pour les scripts DaVinci Resolve. Bibliothèque standard seulement."""
 import json, os, urllib.request, urllib.error
 
 SUPPORT = os.path.expanduser("~/Library/Application Support")
@@ -6,16 +6,16 @@ API_VERSION = 1
 
 
 def _info():
-    override = os.environ.get("MFRAMES_BRIDGE_JSON")        # essais : fichier bridge.json à utiliser
+    override = os.environ.get("MREVIEW_BRIDGE_JSON")        # essais : fichier bridge.json à utiliser
     if override and os.path.exists(override):
         with open(override) as f:
             return json.load(f)
-    for name in ("mFRAMES", "mFRAMES DEV"):
+    for name in ("mREVIEW", "mREVIEW DEV"):
         path = os.path.join(SUPPORT, name, "bridge.json")
         if os.path.exists(path):
             with open(path) as f:
                 return json.load(f)
-    raise RuntimeError("mFRAMES : pont local introuvable. Ouvrez mFRAMES, puis Réglages › Intégrations › activer le pont local.")
+    raise RuntimeError("mREVIEW : pont local introuvable. Ouvrez mREVIEW, puis Réglages › Intégrations › activer le pont local.")
 
 
 def request(method, path, body=None):
@@ -28,7 +28,7 @@ def request(method, path, body=None):
             raw = r.read().decode()
             return json.loads(raw) if r.headers.get("Content-Type", "").startswith("application/json") else raw
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"mFRAMES : {e.code} {e.read().decode()}")
+        raise RuntimeError(f"mREVIEW : {e.code} {e.read().decode()}")
 
 
 def projects():
@@ -48,7 +48,7 @@ def add_version(project_id, path):
 
 
 def current():
-    """Le projet et la version ouverts dans mFRAMES."""
+    """Le projet et la version ouverts dans mREVIEW."""
     try:
         return request("GET", "/v1/current")
     except RuntimeError:
@@ -56,7 +56,7 @@ def current():
 
 
 def find_project(name_hint):
-    """Le projet mFRAMES dont le nom ressemble à celui de la timeline ou du projet Resolve ; sinon celui qui est ouvert dans mFRAMES."""
+    """Le projet mREVIEW dont le nom ressemble à celui de la timeline ou du projet Resolve ; sinon celui qui est ouvert dans mREVIEW."""
     ps = projects()
     hint = (name_hint or "").lower()
     for p in ps:

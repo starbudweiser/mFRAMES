@@ -1,13 +1,13 @@
-// mFRAMES — textes de l'interface : une seule table, quatre langues (fr rédigé en premier, en, es, it).
+// mREVIEW — textes de l'interface : une seule table, quatre langues (fr rédigé en premier, en, es, it).
 import Foundation
 
 enum L {
     enum Lang: Int { case fr = 0, en, es, it }
 
-    /// Langue du Mac si c'est l'une des quatre, sinon l'anglais ; `MFRAMES_LANG=fr|en|es|it` pour les essais.
+    /// Langue du Mac si c'est l'une des quatre, sinon l'anglais ; `MREVIEW_LANG=fr|en|es|it` pour les essais.
     static var lang: Lang = {
         func lang(_ code: String) -> Lang? { switch code { case "fr": .fr; case "en": .en; case "es": .es; case "it": .it; default: nil } }
-        if let forced = ProcessInfo.processInfo.environment["MFRAMES_LANG"] { return lang(forced) ?? .en }
+        if let forced = ProcessInfo.processInfo.environment["MREVIEW_LANG"] { return lang(forced) ?? .en }
         // Première langue préférée du Mac qui fait partie des quatre (« de, fr » donne le français), sinon l'anglais.
         return Locale.preferredLanguages.lazy.compactMap { lang(String($0.prefix(2))) }.first ?? .en
     }()
@@ -28,13 +28,18 @@ enum L {
     static let table: [String: [String]] = [
         "app.tagline": ["Review et annotation en direct avec vos clients.", "Live review and annotation with your clients.", "Revisión y anotación en directo con tus clientes.", "Review e annotazioni dal vivo con i tuoi clienti."],
         "about.version": ["Version %@ (%@)", "Version %@ (%@)", "Versión %@ (%@)", "Versione %@ (%@)"],
+        "transition.working": ["mFRAMES devient mREVIEW : installation de la nouvelle version, l'appli va se relancer…", "mFRAMES is now mREVIEW: installing the new version, the app will relaunch…", "mFRAMES pasa a llamarse mREVIEW: instalando la nueva versión, la app se reiniciará…", "mFRAMES diventa mREVIEW: installazione della nuova versione, l'app si riavvierà…"],
+        "transition.failed": ["Installation de mREVIEW impossible", "Could not install mREVIEW", "No se pudo instalar mREVIEW", "Impossibile installare mREVIEW"],
+        "transition.failed.body": ["mFRAMES s'appelle désormais mREVIEW. Téléchargez la dernière version depuis la page des versions. Vos données sont conservées.", "mFRAMES is now called mREVIEW. Download the latest version from the releases page. Your data is kept.", "mFRAMES se llama ahora mREVIEW. Descargue la última versión desde la página de versiones. Sus datos se conservan.", "mFRAMES ora si chiama mREVIEW. Scarichi l'ultima versione dalla pagina delle versioni. I suoi dati sono conservati."],
+        "transition.open": ["Ouvrir la page", "Open the page", "Abrir la página", "Apri la pagina"],
+        "transition.close": ["Fermer", "Close", "Cerrar", "Chiudi"],
         "about.support": ["Soutenir le projet", "Support the project", "Apoyar el proyecto", "Sostieni il progetto"],
         "about.license": ["Licence MIT. © 2026 Starbudweiser.", "MIT License. © 2026 Starbudweiser.", "Licencia MIT. © 2026 Starbudweiser.", "Licenza MIT. © 2026 Starbudweiser."],
         "about.disclaimer": ["Fourni en l'état, sans aucune garantie.", "Provided as is, without any warranty.", "Se ofrece tal cual, sin ninguna garantía.", "Fornito così com'è, senza alcuna garanzia."],
         "about.collection": ["Fait partie du DESKTOP MAC TOOLKIT", "Part of the DESKTOP MAC TOOLKIT", "Parte del DESKTOP MAC TOOLKIT", "Parte del DESKTOP MAC TOOLKIT"],
-        "menu.about": ["À propos de mFRAMES", "About mFRAMES", "Acerca de mFRAMES", "Informazioni su mFRAMES"],
+        "menu.about": ["À propos de mREVIEW", "About mREVIEW", "Acerca de mREVIEW", "Informazioni su mREVIEW"],
         "menu.settings": ["Réglages…", "Settings…", "Ajustes…", "Impostazioni…"],
-        "menu.quit": ["Quitter mFRAMES", "Quit mFRAMES", "Salir de mFRAMES", "Esci da mFRAMES"],
+        "menu.quit": ["Quitter mREVIEW", "Quit mREVIEW", "Salir de mREVIEW", "Esci da mREVIEW"],
         "projects.title": ["Projets", "Projects", "Proyectos", "Progetti"],
         "projects.search": ["Rechercher un projet", "Search projects", "Buscar un proyecto", "Cerca un progetto"],
         "projects.new": ["Nouveau projet", "New project", "Nuevo proyecto", "Nuovo progetto"],
@@ -42,7 +47,7 @@ enum L {
         "common.cancel": ["Annuler", "Cancel", "Cancelar", "Annulla"],
         "project.delete": ["Supprimer le projet…", "Delete project…", "Eliminar proyecto…", "Elimina progetto…"],
         "project.delete.confirm": ["Supprimer « %@ » ?", "Delete “%@”?", "¿Eliminar «%@»?", "Eliminare «%@»?"],
-        "project.delete.info": ["Le projet et ses retours disparaissent de mFRAMES. Le fichier d'origine n'est pas effacé.", "The project and its feedback are removed from mFRAMES. The original file is not deleted.", "El proyecto y sus comentarios desaparecen de mFRAMES. El archivo original no se borra.", "Il progetto e i suoi commenti spariscono da mFRAMES. Il file originale non viene eliminato."],
+        "project.delete.info": ["Le projet et ses retours disparaissent de mREVIEW. Le fichier d'origine n'est pas effacé.", "The project and its feedback are removed from mREVIEW. The original file is not deleted.", "El proyecto y sus comentarios desaparecen de mREVIEW. El archivo original no se borra.", "Il progetto e i suoi commenti spariscono da mREVIEW. Il file originale non viene eliminato."],
         "project.delete.ok": ["Supprimer", "Delete", "Eliminar", "Elimina"],
         "version.delete": ["Supprimer cette version…", "Delete this version…", "Eliminar esta versión…", "Elimina questa versione…"],
         "version.delete.confirm": ["Supprimer la version %@ ?", "Delete version %@?", "¿Eliminar la versión %@?", "Eliminare la versione %@?"],
@@ -61,7 +66,7 @@ enum L {
         "voice.listening": ["Je vous écoute…", "Listening…", "Te escucho…", "Ti ascolto…"],
         "voice.denied": ["Micro ou reconnaissance vocale refusés : autorisez-les dans Réglages Système › Confidentialité.", "Microphone or speech recognition denied: allow them in System Settings › Privacy.", "Micrófono o reconocimiento de voz denegados: permítelos en Ajustes del Sistema › Privacidad.", "Microfono o riconoscimento vocale negati: consentili in Impostazioni di Sistema › Privacy."],
         "voice.openSettings": ["Ouvrir les réglages du micro", "Open microphone settings", "Abrir los ajustes del micrófono", "Apri le impostazioni del microfono"],
-        "voice.noInput": ["Aucun micro utilisable : vérifiez qu'un micro est branché et que mFRAMES a l'accès au micro (Réglages Système › Confidentialité).", "No usable microphone: check that one is connected and that mFRAMES is allowed to use it (System Settings › Privacy).", "Ningún micrófono utilizable: compruebe que hay uno conectado y que mFRAMES tiene acceso (Ajustes del Sistema › Privacidad).", "Nessun microfono utilizzabile: verifica che ce ne sia uno collegato e che mFRAMES abbia accesso (Impostazioni di Sistema › Privacy)."],
+        "voice.noInput": ["Aucun micro utilisable : vérifiez qu'un micro est branché et que mREVIEW a l'accès au micro (Réglages Système › Confidentialité).", "No usable microphone: check that one is connected and that mREVIEW is allowed to use it (System Settings › Privacy).", "Ningún micrófono utilizable: compruebe que hay uno conectado y que mREVIEW tiene acceso (Ajustes del Sistema › Privacidad).", "Nessun microfono utilizzabile: verifica che ce ne sia uno collegato e che mREVIEW abbia accesso (Impostazioni di Sistema › Privacy)."],
         "voice.unavailable": ["La dictée n'est pas disponible dans cette langue.", "Dictation is not available in this language.", "El dictado no está disponible en este idioma.", "La dettatura non è disponibile in questa lingua."],
         "comments.placeholder": ["Répondre ou annoter…", "Reply or annotate…", "Responder o anotar…", "Rispondi o annota…"],
         "session.invite": ["Inviter", "Invite", "Invitar", "Invita"],
@@ -92,7 +97,7 @@ enum L {
         "remote.retry": ["Réessayer", "Try again", "Reintentar", "Riprova"],
         "session.connecting": ["Connexion…", "Connecting…", "Conectando…", "Connessione…"],
         "session.leave": ["Quitter", "Leave", "Salir", "Esci"],
-        "session.badLink": ["Ce lien n'est pas une invitation mFRAMES utilisable. Collez le lien « App cliente » reçu de votre prestataire.", "This link is not a usable mFRAMES invitation. Paste the “Client app” link you received.", "Este enlace no es una invitación de mFRAMES válida. Pega el enlace «App cliente» recibido.", "Questo link non è un invito mFRAMES utilizzabile. Incolla il link «App cliente» ricevuto."],
+        "session.badLink": ["Ce lien n'est pas une invitation mREVIEW utilisable. Collez le lien « App cliente » reçu de votre prestataire.", "This link is not a usable mREVIEW invitation. Paste the “Client app” link you received.", "Este enlace no es una invitación de mREVIEW válida. Pega el enlace «App cliente» recibido.", "Questo link non è un invito mREVIEW utilizzabile. Incolla il link «App cliente» ricevuto."],
         "session.portBusy": ["Impossible d'ouvrir la session : le port %d est déjà utilisé.", "Could not open the session: port %d is already in use.", "No se puede abrir la sesión: el puerto %d está en uso.", "Impossibile aprire la sessione: la porta %d è già in uso."],
         "session.join.confirm": ["Rejoindre la session %@ ? N'acceptez que si ce lien vient de votre prestataire.", "Join session %@? Accept only if this link comes from your provider.", "¿Unirse a la sesión %@? Acepta solo si el enlace viene de tu proveedor.", "Unirsi alla sessione %@? Accetta solo se il link arriva dal tuo fornitore."],
         "version.previous": ["Version précédente", "Previous version", "Versión anterior", "Versione precedente"],
@@ -137,8 +142,8 @@ enum L {
         "settings.icon.dock": ["Dock", "Dock", "Dock", "Dock"],
         "settings.icon.menubar": ["Barre de menus", "Menu bar", "Barra de menús", "Barra dei menu"],
         "settings.icon.both": ["Les deux", "Both", "Ambos", "Entrambi"],
-        "settings.icon.help": ["Avec la barre de menus, fermer la fenêtre laisse mFRAMES actif en arrière-plan (service) : un clic sur son icône la rouvre.", "With the menu bar, closing the window keeps mFRAMES running in the background (service): click its icon to reopen it.", "Con la barra de menús, cerrar la ventana deja mFRAMES activo en segundo plano (servicio): un clic en su icono la reabre.", "Con la barra dei menu, chiudere la finestra lascia mFRAMES attivo in background (servizio): un clic sulla sua icona la riapre."],
-        "menubar.open": ["Ouvrir mFRAMES", "Open mFRAMES", "Abrir mFRAMES", "Apri mFRAMES"],
+        "settings.icon.help": ["Avec la barre de menus, fermer la fenêtre laisse mREVIEW actif en arrière-plan (service) : un clic sur son icône la rouvre.", "With the menu bar, closing the window keeps mREVIEW running in the background (service): click its icon to reopen it.", "Con la barra de menús, cerrar la ventana deja mREVIEW activo en segundo plano (servicio): un clic en su icono la reabre.", "Con la barra dei menu, chiudere la finestra lascia mREVIEW attivo in background (servizio): un clic sulla sua icona la riapre."],
+        "menubar.open": ["Ouvrir mREVIEW", "Open mREVIEW", "Abrir mREVIEW", "Apri mREVIEW"],
         "settings.service": ["Service en arrière-plan", "Background service", "Servicio en segundo plano", "Servizio in background"],
         "net.mode": ["Mode de connexion", "Connection mode", "Modo de conexión", "Modalità di connessione"],
         "net.mode.auto": ["Automatique", "Automatic", "Automático", "Automatico"],
@@ -176,7 +181,7 @@ enum L {
         "menu.file": ["Fichier", "File", "Archivo", "File"],
         "menu.edit": ["Édition", "Edit", "Edición", "Modifica"],
         "menu.window": ["Fenêtre", "Window", "Ventana", "Finestra"],
-        "menu.hide": ["Masquer mFRAMES", "Hide mFRAMES", "Ocultar mFRAMES", "Nascondi mFRAMES"],
+        "menu.hide": ["Masquer mREVIEW", "Hide mREVIEW", "Ocultar mREVIEW", "Nascondi mREVIEW"],
         "menu.minimize": ["Réduire", "Minimize", "Minimizar", "Riduci"],
         "menu.undo": ["Annuler", "Undo", "Deshacer", "Annulla"],
         "menu.copy": ["Copier", "Copy", "Copiar", "Copia"],

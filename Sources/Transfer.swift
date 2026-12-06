@@ -1,4 +1,4 @@
-// mFRAMES — proxys légers (jamais les originaux) et cache du client : copie locale complète, blocs reprenables, vérification d'empreinte.
+// mREVIEW — proxys légers (jamais les originaux) et cache du client : copie locale complète, blocs reprenables, vérification d'empreinte.
 // Le client garde sa copie : une coupure ne l'empêche pas de continuer sa review ; la copie suit la durée du lien et peut être effacée.
 import Foundation
 import AVFoundation

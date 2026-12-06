@@ -1,4 +1,4 @@
-// mFRAMES — accès d'un client à distance : ouverture de port sur la box (UPnP), adresse publique, détection d'une adresse partagée par l'opérateur.
+// mREVIEW — accès d'un client à distance : ouverture de port sur la box (UPnP), adresse publique, détection d'une adresse partagée par l'opérateur.
 // Le lien navigateur ne contient une adresse publique que si Internet peut réellement atteindre ce Mac ; sinon l'invitation le dit.
 import Foundation
 
@@ -6,7 +6,7 @@ enum RemoteAccess: Equatable {
     case localOnly                              // mode « réseau local » ou « relais seulement »
     case searching
     case disabled                               // ouverture de port désactivée et aucune adresse publique saisie
-    case open(host: String, port: UInt16)       // redirection ouverte par mFRAMES : le lien marche depuis Internet
+    case open(host: String, port: UInt16)       // redirection ouverte par mREVIEW : le lien marche depuis Internet
     case manual(host: String, port: UInt16)     // adresse saisie par l'utilisateur (redirection faite par lui)
     case shared                                 // adresse partagée par l'opérateur ou double box : aucune redirection ne peut marcher
     case failed                                 // pas de box UPnP, ou redirection refusée

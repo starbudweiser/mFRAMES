@@ -1,4 +1,4 @@
-// mFRAMES — présence de l'appli : Dock, barre de menus, ou les deux (préférence dans les réglages).
+// mREVIEW — présence de l'appli : Dock, barre de menus, ou les deux (préférence dans les réglages).
 // Avec la barre de menus, fermer la fenêtre ne quitte pas l'appli : elle continue en arrière-plan (service)
 // et se rouvre d'un clic sur son icône en couleur (silhouette du logo, sans fond).
 import AppKit
@@ -43,7 +43,7 @@ final class Presence: NSObject {
         guard let it = item else { return }
         it.button?.image = Self.silhouette()          // en couleur, sans fond : pas une image « modèle »
         it.button?.imagePosition = .imageOnly
-        it.button?.toolTip = "mFRAMES"
+        it.button?.toolTip = "mREVIEW"
         it.menu = nil                                  // jamais de it.menu (menu ouvert loin de l'icône sur plusieurs écrans) : on l'ouvre nous-mêmes
         it.button?.target = self
         it.button?.action = #selector(statusClicked)

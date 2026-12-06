@@ -1,4 +1,4 @@
-// mFRAMES — client navigateur : même protocole chiffré que l'app cliente (trames AES-GCM sur WebSocket), copie locale complète, retours hors ligne.
+// mREVIEW — client navigateur : même protocole chiffré que l'app cliente (trames AES-GCM sur WebSocket), copie locale complète, retours hors ligne.
 "use strict";
 const $ = (id) => document.getElementById(id);
 const UP = (s) => String(s).toUpperCase();
@@ -76,20 +76,20 @@ if (!frag.get("c") || !frag.get("k")) {
   if (location.hash.length > 1 && !frag.get("lang")) $("joinmsg").textContent = T("badlink");
 } else {
   S.code = frag.get("c");
-  const saved = (() => { try { return JSON.parse(load("mframes:author:" + S.code)); } catch (e) { return null; } })();
+  const saved = (() => { try { return JSON.parse(load("mreview:author:" + S.code)); } catch (e) { return null; } })();
   if (saved) start(saved);
   else {          // une question dans la page (les fenêtres « prompt » sont bloquées par certains navigateurs)
     $("join").classList.remove("hidden"); $("joinmsg").classList.add("hidden"); $("who").classList.remove("hidden");
-    $("name").value = load("mframes:name") || ""; $("name").focus();
-    $("who").onsubmit = (e) => { e.preventDefault(); const name = $("name").value.trim() || T("defaultName"); save("mframes:name", name); start({ id: "WEB-" + newId(), name, colorIndex: Math.floor(Math.random() * 6) }); };
+    $("name").value = load("mreview:name") || ""; $("name").focus();
+    $("who").onsubmit = (e) => { e.preventDefault(); const name = $("name").value.trim() || T("defaultName"); save("mreview:name", name); start({ id: "WEB-" + newId(), name, colorIndex: Math.floor(Math.random() * 6) }); };
   }
 }
 window.addEventListener("hashchange", () => location.reload());
 
 async function start(me) {
   try { S.key = await MFCrypto.deriveKey(b64url(frag.get("k")), S.code); } catch (e) { $("join").classList.remove("hidden"); $("who").classList.add("hidden"); $("joinmsg").classList.remove("hidden"); $("joinmsg").textContent = T("badlink"); return; }
-  S.me = me; save("mframes:author:" + S.code, JSON.stringify(me));
-  let stored = []; try { stored = JSON.parse(load("mframes:ops:" + S.code) || "[]"); } catch (e) { stored = []; }
+  S.me = me; save("mreview:author:" + S.code, JSON.stringify(me));
+  let stored = []; try { stored = JSON.parse(load("mreview:ops:" + S.code) || "[]"); } catch (e) { stored = []; }
   for (const op of stored) { S.ops.set(op.id, op); S.clock = Math.max(S.clock, op.lamport); if (op.author === S.me.id) S.seq = Math.max(S.seq, op.seq); apply(op); }
   $("join").classList.add("hidden"); $("app").classList.remove("hidden"); setPeer(false); render(); connect();
 }
@@ -154,7 +154,7 @@ function apply(o) {
   if (!old || old.lamport < v.lamport || (old.lamport === v.lamport && old.id < v.id)) map.set(v.id, v);
 }
 function persist() { clearTimeout(S.persistTimer); S.persistTimer = setTimeout(flush, 300); }
-function flush() { clearTimeout(S.persistTimer); if (S.me) save("mframes:ops:" + S.code, JSON.stringify([...S.ops.values()])); }
+function flush() { clearTimeout(S.persistTimer); if (S.me) save("mreview:ops:" + S.code, JSON.stringify([...S.ops.values()])); }
 window.addEventListener("pagehide", flush);
 function record(kind, value) {
   S.clock++; S.seq++; value.lamport = S.clock;
@@ -239,7 +239,7 @@ function renderHeader() {
   if (cv) {
     $("title").textContent = `${cv.p.name} · V${cv.v.number}`; $("subtitle").textContent = cv.p.client || T("k_" + cv.p.kind);
     const t = $("kindtile"); t.className = "tile " + cv.p.kind; t.innerHTML = ICON[cv.p.kind] || ICON.design;
-    document.title = `${cv.p.name} · mFRAMES`;
+    document.title = `${cv.p.name} · mREVIEW`;
   }
   const all = S.projects.flatMap((p) => p.versions.map((v) => ({ p, v })));
   sel.classList.toggle("hidden", all.length < 2);
@@ -429,7 +429,7 @@ $("form").onsubmit = (e) => {
   }
   $("text").value = "";
 };
-window.__mframes = S;   // pour les essais automatiques
+window.__mreview = S;   // pour les essais automatiques
 
 // ---------- PDF : pdf.js (chargé à la demande), une page à la fois ; les épingles et zones se posent comme sur une image ----------
 const BLOBS = new Map();      // la CSP interdit de relire une adresse blob: par fetch : on garde le Blob

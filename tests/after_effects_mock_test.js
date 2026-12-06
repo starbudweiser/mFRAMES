@@ -1,8 +1,8 @@
 // Essai de la logique du script After Effects hors d'After Effects : objets ExtendScript simulés (Folder, File, Socket, CompItem, MarkerValue, app),
 // la vraie API du pont répond. Contrôle l'analyse des réponses, la requête HTTP et les marqueurs créés. Ne prouve pas le comportement dans After Effects.
 const fs = require("fs"), cp = require("child_process");
-const support = process.argv[2];   // dossier contenant mFRAMES/bridge.json
-const info = JSON.parse(fs.readFileSync(`${support}/mFRAMES/bridge.json`, "utf8"));
+const support = process.argv[2];   // dossier contenant mREVIEW/bridge.json
+const info = JSON.parse(fs.readFileSync(`${support}/mREVIEW/bridge.json`, "utf8"));
 const markers = []; let alerts = [];
 class Socket { open(a) { this.addr = a; this.buf = ""; this.pos = 0; return true; } write(s) { this.req = s; const path = s.split(" ")[1];
   const raw = cp.execFileSync("curl", ["-s", "-i", "-H", `Authorization: Bearer ${info.token}`, `http://${this.addr}${path}`]).toString("latin1");
@@ -14,7 +14,7 @@ class CompItem { constructor() { this.frameRate = 25; this.markerProperty = { se
 class MarkerValue { constructor(c) { this.comment = c; } }
 const app = { project: { activeItem: new CompItem() }, beginUndoGroup() {}, endUndoGroup() {} };
 const Window = function () {}; const Panel = function () {};
-const src = fs.readFileSync(__dirname + "/../integrations/after-effects/mFRAMES_Importer_retours.jsx", "utf8");
+const src = fs.readFileSync(__dirname + "/../integrations/after-effects/mREVIEW_Importer_retours.jsx", "utf8");
 // le script construit une fenêtre ; on récupère son bouton et on simule le clic
 let click; const winObj = { orientation: "", alignChildren: "", add: () => ({ set onClick(f) { click = f; } }), layout: { layout() {} } };
 const run = new Function("Socket", "File", "Folder", "CompItem", "MarkerValue", "app", "alert", "Panel", "Window", "eval2", src.replace("(this);", "(winObj);").replace("eval(script)", "eval2(script)"));

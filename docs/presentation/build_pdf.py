@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Génère mFRAMES_Presentation.pdf (16:9) à partir des captures du dossier. Usage : python3 build_pdf.py"""
+"""Génère mREVIEW_Presentation.pdf (16:9) à partir des captures du dossier. Usage : python3 build_pdf.py"""
 import fitz
 W, H = 1280, 720
 BG, CARD, TXT, DIM, ACC, GRN, RED = "#0f1115", "#1b1e24", "#f2f4f8", "#9aa3b2", "#2f7bff", "#34c759", "#ff6b5e"
@@ -18,7 +18,7 @@ def shot(p, rect, img):
     t = fitz.Rect(r.x0, r.y0, r.x0 + w, r.y0 + h)
     p.draw_rect(t + (-4, -4, 4, 4), fill=rgb(CARD), color=None, radius=0.02)
     p.insert_image(t, filename=img)
-def foot(p, n): p.insert_text((60, H - 24), "mFRAMES  ·  DESKTOP MAC TOOLKIT", fontsize=11, color=rgb(DIM)); p.insert_text((W - 90, H - 24), f"{n} / 8", fontsize=11, color=rgb(DIM))
+def foot(p, n): p.insert_text((60, H - 24), "mREVIEW  ·  DESKTOP MAC TOOLKIT", fontsize=11, color=rgb(DIM)); p.insert_text((W - 90, H - 24), f"{n} / 8", fontsize=11, color=rgb(DIM))
 
 # 1 couverture
 p = page(); html(p, (60, 70, 560, 330), f"<p class='k'>REVIEW ET ANNOTATION EN DIRECT</p><h1 style='font-size:84px'><span class='a'>m</span>FRAMES</h1><p style='font-size:24px'>Faites relire vos vidéos, images, PDF et maquettes par vos clients, et par votre IA, image par image.</p>")
@@ -51,8 +51,8 @@ p = page(); html(p, (60, 50, 600, 460), "<p class='k'>DANS VOTRE FLUX</p><h2>Du 
 shot(p, (630, 100, 1240, 540), "cap-invite.png"); foot(p, 6)
 
 # 7 comparatif
-p = page(); html(p, (60, 40, 1220, 130), "<p class='k'>POURQUOI mFRAMES</p><h2>Face aux outils de review en ligne</h2>")
-rows = [("", "Outils de review cloud (type Frame.io, Vimeo Review…)", "mFRAMES"),
+p = page(); html(p, (60, 40, 1220, 130), "<p class='k'>POURQUOI mREVIEW</p><h2>Face aux outils de review en ligne</h2>")
+rows = [("", "Outils de review cloud (type Frame.io, Vimeo Review…)", "mREVIEW"),
  ("Où vont vos fichiers", "Téléversés sur le service", "Restent chez vous : connexion directe ou relais auto-hébergé"),
  ("Précision", "Commentaire au timecode", "Épingle visible sur l'image exacte, avance image par image"),
  ("Attente", "Envoi puis traitement avant la relecture", "Aucun téléversement : on relit tout de suite"),
@@ -68,4 +68,4 @@ html(p, (60, 655, 1220, 700), "<p style='font-size:12px'>Comparaison par catégo
 # 8 distribution
 p = page(); html(p, (60, 60, 1220, 330), "<p class='k'>CONÇU POUR ÊTRE DIFFUSÉ</p><h2>Rien de codé en dur, tout se règle</h2><ul><li>Point de rencontre, serveurs STUN / TURN, ports, proxy : modes « réseau local seulement » ou « relais seulement »</li><li>Relais : un petit exécutable ou conteneur que chacun peut héberger</li><li>Protocole de session ouvert et versionné : base d'un client web, d'une app cliente, d'un futur portage Windows</li><li>Français, anglais, espagnol, italien, selon la langue du Mac</li><li>Notarisée par Apple, mise à jour automatique</li></ul>")
 html(p, (60, 460, 1220, 600), "<h1 style='font-size:64px'><span class='a'>m</span>FRAMES</h1><p>Review et annotation en direct avec vos clients.</p>"); foot(p, 8)
-doc.save("mFRAMES_Presentation.pdf"); print("OK", len(doc), "pages")
+doc.save("mREVIEW_Presentation.pdf"); print("OK", len(doc), "pages")

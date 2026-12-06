@@ -1,4 +1,4 @@
-// mFRAMES — modèle de données : projets, versions, annotations, messages, opérations du journal.
+// mREVIEW — modèle de données : projets, versions, annotations, messages, opérations du journal.
 // Chaque modification est une « opération » (identifiant unique, auteur, numéro d'ordre, horloge logique de Lamport) :
 // le journal garde toutes les opérations, l'état s'en déduit (la plus récente gagne), la fusion est donc sans perte ni doublon.
 import Foundation

@@ -1,10 +1,10 @@
-// mFRAMES — After Effects : ajoute les retours du client comme marqueurs de la composition active.
+// mREVIEW — After Effects : ajoute les retours du client comme marqueurs de la composition active.
 // Installation : copier dans  Scripts/ScriptUI Panels/  (panneau dans le menu Fenêtre) ou lancer par Fichier › Scripts › Exécuter un fichier de script.
-// Prérequis : mFRAMES ouvert, Réglages › Intégrations › pont local activé ; After Effects : Préférences › Scripts et expressions › Autoriser les scripts à écrire des fichiers et à accéder au réseau.
+// Prérequis : mREVIEW ouvert, Réglages › Intégrations › pont local activé ; After Effects : Préférences › Scripts et expressions › Autoriser les scripts à écrire des fichiers et à accéder au réseau.
 (function (thisObj) {
   var SUPPORT = Folder.userData.fsName; // ~/Library/Application Support
   function readInfo() {
-    var names = ["mFRAMES", "mFRAMES DEV"];
+    var names = ["mREVIEW", "mREVIEW DEV"];
     for (var i = 0; i < names.length; i++) {
       var f = new File(SUPPORT + "/" + names[i] + "/bridge.json");
       if (f.exists) { f.open("r"); var s = f.read(); f.close(); return s; }
@@ -14,7 +14,7 @@
   function field(json, name) { var m = new RegExp('"' + name + '"\\s*:\\s*"?([^",}]+)"?').exec(json); return m ? m[1] : null; }
   function http(port, token, path) {
     var s = new Socket();
-    if (!s.open("127.0.0.1:" + port, "BINARY")) throw new Error("mFRAMES : connexion impossible");
+    if (!s.open("127.0.0.1:" + port, "BINARY")) throw new Error("mREVIEW : connexion impossible");
     s.write("GET " + path + " HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer " + token + "\r\nConnection: close\r\n\r\n");
     var out = ""; while (!s.eof) out += s.read(4096); s.close();
     try { out = decodeURIComponent(escape(out)); } catch (e) {} // la socket rend des octets : on les relit en UTF-8 (accents, ✓)
@@ -22,14 +22,14 @@
   }
   function importMarkers() {
     var info = readInfo();
-    if (!info) { alert("mFRAMES : ouvrez mFRAMES et activez le pont local (Réglages › Intégrations)."); return; }
+    if (!info) { alert("mREVIEW : ouvrez mREVIEW et activez le pont local (Réglages › Intégrations)."); return; }
     var port = field(info, "port"), token = field(info, "token");
-    var versionID = field(http(port, token, "/v1/current"), "versionID"); // le projet et la version ouverts dans mFRAMES
-    if (!versionID) { alert("mFRAMES : ouvrez un projet dans mFRAMES."); return; }
+    var versionID = field(http(port, token, "/v1/current"), "versionID"); // le projet et la version ouverts dans mREVIEW
+    if (!versionID) { alert("mREVIEW : ouvrez un projet dans mREVIEW."); return; }
     var script = http(port, token, "/v1/export?versionID=" + versionID + "&format=aejsx&fps=" + (app.project.activeItem ? app.project.activeItem.frameRate : 25));
-    eval(script); // script généré par mFRAMES (marqueurs de la composition active)
+    eval(script); // script généré par mREVIEW (marqueurs de la composition active)
   }
-  var win = (thisObj instanceof Panel) ? thisObj : new Window("palette", "mFRAMES", undefined, { resizeable: true });
+  var win = (thisObj instanceof Panel) ? thisObj : new Window("palette", "mREVIEW", undefined, { resizeable: true });
   win.orientation = "column"; win.alignChildren = "fill";
   var b = win.add("button", undefined, "Importer les retours du client");
   b.onClick = function () { try { importMarkers(); } catch (e) { alert(e.message); } };

@@ -1,4 +1,4 @@
-// mFRAMES — outils réseau : découverte de l'adresse publique (STUN), ouverture de port (UPnP), adresse du relais.
+// mREVIEW — outils réseau : découverte de l'adresse publique (STUN), ouverture de port (UPnP), adresse du relais.
 // Tout est lu depuis les réglages (NetworkConfig) : rien n'est propre à une infrastructure.
 import Foundation
 import Network
@@ -8,7 +8,7 @@ enum Relay {
     /// « hôte:port », « tcp://hôte:port » ou « relay://hôte:port » (port 7766 par défaut).
     static func parse(_ s: String) -> (host: String, port: UInt16)? {
         var t = s.trimmingCharacters(in: .whitespaces)
-        for p in ["tcp://", "relay://", "mframes://"] where t.hasPrefix(p) { t.removeFirst(p.count) }
+        for p in ["tcp://", "relay://", "mreview://", "mframes://"] where t.hasPrefix(p) { t.removeFirst(p.count) }
         guard !t.isEmpty else { return nil }
         let parts = t.split(separator: ":", maxSplits: 1).map(String.init)
         guard let host = parts.first, !host.isEmpty else { return nil }
@@ -115,19 +115,19 @@ final class UPnP {
     }
     @discardableResult
     static func map(_ g: Gateway, port: UInt16, localIP: String, leaseSeconds: Int = 7200) -> Bool {
-        soap(g, action: "AddPortMapping", args: "<NewRemoteHost></NewRemoteHost><NewExternalPort>\(port)</NewExternalPort><NewProtocol>TCP</NewProtocol><NewInternalPort>\(port)</NewInternalPort><NewInternalClient>\(localIP)</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>mFRAMES</NewPortMappingDescription><NewLeaseDuration>\(leaseSeconds)</NewLeaseDuration>") != nil
+        soap(g, action: "AddPortMapping", args: "<NewRemoteHost></NewRemoteHost><NewExternalPort>\(port)</NewExternalPort><NewProtocol>TCP</NewProtocol><NewInternalPort>\(port)</NewInternalPort><NewInternalClient>\(localIP)</NewInternalClient><NewEnabled>1</NewEnabled><NewPortMappingDescription>mREVIEW</NewPortMappingDescription><NewLeaseDuration>\(leaseSeconds)</NewLeaseDuration>") != nil
     }
     /// Vrai si la box connaît une redirection TCP pour ce port externe.
     static func hasMapping(_ g: Gateway, port: UInt16) -> Bool {
         soap(g, action: "GetSpecificPortMappingEntry", args: "<NewRemoteHost></NewRemoteHost><NewExternalPort>\(port)</NewExternalPort><NewProtocol>TCP</NewProtocol>") != nil
     }
-    /// Supprime toutes les redirections « mFRAMES » de la box (nettoyage) ; renvoie leur nombre.
+    /// Supprime toutes les redirections « mREVIEW » de la box (nettoyage) ; renvoie leur nombre.
     @discardableResult
     static func removeAllMine(_ g: Gateway) -> Int {
         var ports: [UInt16] = []
         for i in 0 ..< 64 {
             guard let x = soap(g, action: "GetGenericPortMappingEntry", args: "<NewPortMappingIndex>\(i)</NewPortMappingIndex>") else { break }
-            if x.contains("<NewPortMappingDescription>mFRAMES</NewPortMappingDescription>"), let a = x.range(of: "<NewExternalPort>"), let b = x.range(of: "</NewExternalPort>"), let p = UInt16(x[a.upperBound ..< b.lowerBound]) { ports.append(p) }
+            if x.contains("<NewPortMappingDescription>mREVIEW</NewPortMappingDescription>") || x.contains("<NewPortMappingDescription>mFRAMES</NewPortMappingDescription>"), let a = x.range(of: "<NewExternalPort>"), let b = x.range(of: "</NewExternalPort>"), let p = UInt16(x[a.upperBound ..< b.lowerBound]) { ports.append(p) }
         }
         for p in ports { unmap(g, port: p) }
         return ports.count

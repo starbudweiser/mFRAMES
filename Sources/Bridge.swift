@@ -1,4 +1,4 @@
-// mFRAMES — pont local pour les modules d'intégration (DaVinci Resolve, Premiere Pro, After Effects, Final Cut Pro) et les scripts.
+// mREVIEW — pont local pour les modules d'intégration (DaVinci Resolve, Premiere Pro, After Effects, Final Cut Pro) et les scripts.
 // API JSON versionnée (/v1) sur 127.0.0.1 uniquement, protégée par un jeton, désactivée par défaut. Aucune en-tête CORS : une page web ne peut pas l'appeler.
 import Foundation
 import Network
@@ -17,7 +17,7 @@ struct BridgeProject: Codable { var id: UUID; var name: String; var client: Stri
 
 /// Ce que le pont lit et modifie ; implémenté par l'appli (sur le fil principal).
 protocol BridgeBackend: AnyObject {
-    func bridgeCurrent() -> BridgeCurrent?          // le projet et la version ouverts dans mFRAMES
+    func bridgeCurrent() -> BridgeCurrent?          // le projet et la version ouverts dans mREVIEW
     func bridgeProjects() -> [BridgeProject]
     func bridgeAnnotations(versionID: UUID?, since: Int) -> [BridgeAnnotation]
     func bridgeSetStatus(annotationID: UUID, status: ReviewStatus) -> Bool
@@ -32,7 +32,7 @@ final class Bridge {
     static let apiVersion = 1
     static let defaultPort: UInt16 = 47_123
     private var listener: NWListener?
-    private let queue = DispatchQueue(label: "mframes.bridge")
+    private let queue = DispatchQueue(label: "mreview.bridge")
     private(set) var token: String
     private(set) var port: UInt16 = 0
     weak var backend: BridgeBackend?
@@ -121,7 +121,7 @@ final class Bridge {
         switch (method, path) {
         case ("GET", "/v1/status"):
             let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
-            return send(c, 200, Data("{\"app\":\"mFRAMES\",\"version\":\"\(v)\",\"api\":\(Bridge.apiVersion)}".utf8))
+            return send(c, 200, Data("{\"app\":\"mREVIEW\",\"version\":\"\(v)\",\"api\":\(Bridge.apiVersion)}".utf8))
         case ("GET", "/v1/current"):
             guard let cur = DispatchQueue.main.sync(execute: { self.backend?.bridgeCurrent() }) else { return error(c, 404, "aucun projet ouvert") }
             return json(c, cur)

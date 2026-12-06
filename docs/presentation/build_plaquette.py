@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plaquette marketing mFRAMES (A4 paysage, 6 pages) -> mFRAMES_Plaquette.pdf. Usage : python3 -W ignore build_plaquette.py"""
+"""Plaquette marketing mREVIEW (A4 paysage, 6 pages) -> mREVIEW_Plaquette.pdf. Usage : python3 -W ignore build_plaquette.py"""
 import fitz, os
 from PIL import Image, ImageDraw, ImageFilter
 W, H = 1191, 842
@@ -48,7 +48,7 @@ def brand(p, x, y, size=30, color=INK, m=TEAL):
     html(p, (x, y, x + 300, y + size * 1.6), f"<div class='r' style='font-size:{size}px;color:{color}'><span style='color:{m}'>m</span>FRAMES</div>")
 def foot(p, n, dark=False):
     c = "#d9f5ef" if dark else DIM
-    html(p, (60, H - 40, 700, H - 14), f"<p style='font-size:11px;color:{c}'>mFRAMES · DESKTOP MAC TOOLKIT · Review et annotation en direct</p>")
+    html(p, (60, H - 40, 700, H - 14), f"<p style='font-size:11px;color:{c}'>mREVIEW · DESKTOP MAC TOOLKIT · Review et annotation en direct</p>")
     html(p, (W - 120, H - 40, W - 60, H - 14), f"<p style='font-size:11px;color:{c};text-align:right'>{n} / 6</p>")
 
 gradient("work/g1.png", 300, 210, TEAL, TEAL2); gradient("work/g2.png", 300, 210, "#143d38", "#0a1f1c")
@@ -103,9 +103,9 @@ foot(p, 4, True)
 
 # 5 — comparatif
 p = new(); brand(p, 60, 44, 22)
-html(p, (60, 100, 1131, 230), "<div class='k'>POURQUOI mFRAMES</div><h2>Face aux outils de review en ligne</h2>")
+html(p, (60, 100, 1131, 230), "<div class='k'>POURQUOI mREVIEW</div><h2>Face aux outils de review en ligne</h2>")
 card(p, (60, 240, 560, 700), fill="#ffffff"); card(p, (590, 240, 1131, 700), fill=TEAL)
-html(p, (84, 256, 540, 296), f"<h3 style='color:{DIM}'>Outils de review cloud</h3>"); html(p, (614, 256, 1110, 296), "<h3 class='w'>mFRAMES</h3>")
+html(p, (84, 256, 540, 296), f"<h3 style='color:{DIM}'>Outils de review cloud</h3>"); html(p, (614, 256, 1110, 296), "<h3 class='w'>mREVIEW</h3>")
 rows = [("Vos fichiers", "Téléversés sur un service", "Restent chez vous (direct ou relais perso)"), ("Précision", "Commentaire au timecode", "Épingle sur l'image exacte"), ("Attente", "Envoi puis traitement", "Aucun : on relit tout de suite"),
         ("Saisie", "Clavier", "Clavier ou dictée vocale locale"), ("Agents IA", "Selon l'outil", "MCP intégré : publier, lire, répondre"), ("Montage", "Selon l'outil", "Premiere, After Effects, FCP, Resolve"), ("Formats", "Surtout vidéo", "Vidéo, photo, PDF, PSD / AI")]
 for i, (k, a, b) in enumerate(rows):
@@ -124,4 +124,4 @@ for i, (t, d) in enumerate(facts):
     x = 60 + i * 380; p.draw_rect(fitz.Rect(x, 560, x + 350, 720), fill=(1, 1, 1), color=None, radius=0.08, fill_opacity=0.14)
     html(p, (x + 22, 580, x + 330, 712), f"<div class='w'><h3>{t}</h3><p>{d}</p></div>")
 foot(p, 6, True)
-doc.save("mFRAMES_Plaquette.pdf", garbage=4, deflate=True); print("OK", len(doc), "pages")
+doc.save("mREVIEW_Plaquette.pdf", garbage=4, deflate=True); print("OK", len(doc), "pages")

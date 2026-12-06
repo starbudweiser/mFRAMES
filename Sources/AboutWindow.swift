@@ -1,4 +1,4 @@
-// mFRAMES — fenêtre « À propos », d'après le modèle de Socle (swift/AboutWindow.swift) : même structure, mêmes mesures,
+// mREVIEW — fenêtre « À propos », d'après le modèle de Socle (swift/AboutWindow.swift) : même structure, mêmes mesures,
 // même ordre de contenu, couleurs des jetons Socle.
 import AppKit
 import SwiftUI
@@ -41,7 +41,7 @@ enum About {
         let a = NSMutableAttributedString(string: text, attributes: [
             .font: bold ? NSFont.boldSystemFont(ofSize: size) : NSFont.systemFont(ofSize: size), .paragraphStyle: paragraph,
             .foregroundColor: secondary ? NSColor(Socle.C.textMuted) : (bold ? NSColor(Socle.C.textStrong) : NSColor(Socle.C.text))])
-        let r = (text as NSString).range(of: "mFRAMES")      // lettre minuscule du nom en couleur de marque
+        let r = (text as NSString).range(of: "mREVIEW")      // lettre minuscule du nom en couleur de marque
         if r.location != NSNotFound { a.addAttribute(.foregroundColor, value: Theme.brandNS, range: NSRange(location: r.location, length: 1)) }
         field.attributedStringValue = a
         field.alignment = .center
@@ -76,7 +76,7 @@ enum About {
 
         let views: [NSView] = [
             icon,
-            label("mFRAMES", size: 17, bold: true),
+            label("mREVIEW", size: 17, bold: true),
             label(L.t("about.version", version, build), secondary: true),
             label(L.t("app.tagline")),
             label("Starbudweiser & Claude Code (Anthropic)", bold: true),

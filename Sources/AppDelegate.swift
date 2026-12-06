@@ -1,4 +1,4 @@
-// mFRAMES — cycle de vie, fenêtre principale, menus, essais sans fenêtre au premier plan (`--silent`, `--capture`).
+// mREVIEW — cycle de vie, fenêtre principale, menus, essais sans fenêtre au premier plan (`--silent`, `--capture`).
 import AppKit
 import SwiftUI
 
@@ -17,7 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let t = arg("--theme"), let a = Appearance(rawValue: t) { model.appearance = a } else { model.applyAppearance() }
         buildMenu()
         let silent = args.contains("--silent") || arg("--capture") != nil || arg("--capture-invite") != nil
-        UpdateEngine.shared.configure(repo: "mFRAMES", lang: { L.lang == .fr ? "fr" : L.lang == .es ? "es" : L.lang == .it ? "it" : "en" }, brandName: "mFRAMES")
+        UpdateEngine.shared.configure(repo: "mREVIEW", lang: { L.lang == .fr ? "fr" : L.lang == .es ? "es" : L.lang == .it ? "it" : "en" }, brandName: "mREVIEW")
         UpdateEngine.shared.canInstall = { MainActor.assumeIsolated { AppModel.shared.session == nil } }      // jamais pendant une session en cours
         UpdateEngine.shared.autoInstall = { UserDefaults.standard.bool(forKey: "autoUpdate") }
         if !AppModel.isDev, !silent { UpdateEngine.shared.start() }
@@ -33,9 +33,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { false }
     /// Quitter ferme la session et retire les ports ouverts sur la box.
     func applicationWillTerminate(_ n: Notification) { AppModel.shared.stopSession(quitting: true) }
-    /// Lien « mframes://… » cliqué : on demande confirmation avant de rejoindre (une page web peut proposer un tel lien).
+    /// Lien « mreview://… » cliqué : on demande confirmation avant de rejoindre (une page web peut proposer un tel lien).
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard let u = urls.first(where: { $0.scheme == "mframes" }) else { return }
+        guard let u = urls.first(where: { ["mreview", "mframes"].contains($0.scheme ?? "") }) else { return }
         openMainWindow(show: true)
         let a = NSAlert(); a.messageText = L.t("session.join.title"); a.informativeText = L.t("session.join.confirm", Invitation(link: u.absoluteString)?.code ?? "?")
         a.addButton(withTitle: L.t("session.join.button")); a.addButton(withTitle: L.t("common.cancel"))
@@ -123,8 +123,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let w = window, let v = w.contentView else { exit(2) }
         // laisser SwiftUI composer sa première image
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
-            // Essai : MFRAMES_CAPTURE_MIN=1 capture la fenêtre à sa taille minimale.
-            if ProcessInfo.processInfo.environment["MFRAMES_CAPTURE_MIN"] != nil { w.setFrame(NSRect(origin: w.frame.origin, size: w.minSize), display: true) }
+            // Essai : MREVIEW_CAPTURE_MIN=1 capture la fenêtre à sa taille minimale.
+            if ProcessInfo.processInfo.environment["MREVIEW_CAPTURE_MIN"] != nil { w.setFrame(NSRect(origin: w.frame.origin, size: w.minSize), display: true) }
             v.frame = NSRect(origin: .zero, size: w.frame.size); print("FENETRE \(Int(w.frame.width))x\(Int(w.frame.height))")
             v.layoutSubtreeIfNeeded()
             guard let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else { exit(3) }
@@ -180,7 +180,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let pair = sender.representedObject as? [String], let v = AppModel.shared.version else { return }
         let fps = AppModel.shared.frameRate()
         guard let (content, _) = AppModel.shared.bridgeExport(versionID: v.id, format: pair[0], fps: fps) else { return }
-        let panel = NSSavePanel(); panel.nameFieldStringValue = "\(AppModel.shared.project?.name ?? "mFRAMES")-V\(v.number)-marqueurs.\(pair[1])"
+        let panel = NSSavePanel(); panel.nameFieldStringValue = "\(AppModel.shared.project?.name ?? "mREVIEW")-V\(v.number)-marqueurs.\(pair[1])"
         if panel.runModal() == .OK, let u = panel.url { try? content.write(to: u, atomically: true, encoding: .utf8) }
     }
 

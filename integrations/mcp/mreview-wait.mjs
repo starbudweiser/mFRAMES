@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// mFRAMES — attend un « Envoyer à Claude » et se termine alors en affichant les envois (JSON).
+// mREVIEW — attend un « Envoyer à Claude » et se termine alors en affichant les envois (JSON).
 // Lancé par Claude en arrière-plan (Bash run_in_background) : sa fin réveille la session, sans
-// aucune action de l'utilisateur dans Claude. Usage : node mframes-wait.mjs [since] [heures max, défaut 8]
+// aucune action de l'utilisateur dans Claude. Usage : node mreview-wait.mjs [since] [heures max, défaut 8]
 import fs from "node:fs"; import os from "node:os"; import path from "node:path";
 const since = Number(process.argv[2] || 0), end = Date.now() + Number(process.argv[3] || 8) * 3600e3;
-const dirs = process.env.MFRAMES_DATA_DIR ? [process.env.MFRAMES_DATA_DIR] : ["mFRAMES", "mFRAMES DEV"].map(n => path.join(os.homedir(), "Library/Application Support", n));
+const dirs = process.env.MREVIEW_DATA_DIR ? [process.env.MREVIEW_DATA_DIR] : ["mREVIEW", "mREVIEW DEV"].map(n => path.join(os.homedir(), "Library/Application Support", n));
 const bridge = () => { for (const d of dirs) { try { return JSON.parse(fs.readFileSync(path.join(d, "bridge.json"), "utf8")); } catch {} } };
 while (Date.now() < end) {
   try {

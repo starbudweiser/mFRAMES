@@ -1,6 +1,6 @@
-// Dessine l'icône de mFRAMES : carré arrondi turquoise, cadre blanc avec triangle de lecture, épingle de retour orange.
+// Dessine l'icône de mREVIEW : carré arrondi turquoise, cadre blanc avec triangle de lecture, épingle de retour orange.
 import AppKit
-let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "mFRAMES_1024.png"
+let out = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "mREVIEW_1024.png"
 let s: CGFloat = 1024
 let img = NSImage(size: NSSize(width: s, height: s))
 img.lockFocus()

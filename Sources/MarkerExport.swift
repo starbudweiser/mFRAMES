@@ -1,4 +1,4 @@
-// mFRAMES — export des retours en marqueurs pour les logiciels de montage : EDL (DaVinci Resolve), FCPXML (Final Cut Pro, Resolve),
+// mREVIEW — export des retours en marqueurs pour les logiciels de montage : EDL (DaVinci Resolve), FCPXML (Final Cut Pro, Resolve),
 // XML Premiere (xmeml), script After Effects (.jsx) et CSV. Fonctionne sans module d'intégration.
 import Foundation
 
@@ -38,13 +38,13 @@ enum MarkerExport {
         return s
     }
 
-    /// FCPXML 1.10 : un projet « mFRAMES » dont un plan vide porte les marqueurs ; Final Cut Pro l'importe comme un événement.
+    /// FCPXML 1.10 : un projet « mREVIEW » dont un plan vide porte les marqueurs ; Final Cut Pro l'importe comme un événement.
     static func fcpxml(_ rows: [MarkerRow], fps: Double, title: String, duration: Double) -> String {
         let fd = "100/\(Int(fps * 100))s"                         // durée d'une image, par ex. 100/2500s
         func t(_ x: Double) -> String { "\(Int((x * fps).rounded()) * 100)/\(Int(fps * 100))s" }
         var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE fcpxml>\n<fcpxml version=\"1.10\">\n  <resources><format id=\"r1\" name=\"FFVideoFormat1080p\(Int(fps))\" frameDuration=\"\(fd)\" width=\"1920\" height=\"1080\"/></resources>\n"
-        s += "  <library><event name=\"mFRAMES\"><project name=\"\(esc(title))\"><sequence format=\"r1\" duration=\"\(t(max(duration, (rows.last?.time ?? 0) + 1)))\" tcStart=\"0s\" tcFormat=\"NDF\"><spine>\n"
-        s += "    <gap name=\"mFRAMES\" offset=\"0s\" start=\"0s\" duration=\"\(t(max(duration, (rows.last?.time ?? 0) + 1)))\">\n"
+        s += "  <library><event name=\"mREVIEW\"><project name=\"\(esc(title))\"><sequence format=\"r1\" duration=\"\(t(max(duration, (rows.last?.time ?? 0) + 1)))\" tcStart=\"0s\" tcFormat=\"NDF\"><spine>\n"
+        s += "    <gap name=\"mREVIEW\" offset=\"0s\" start=\"0s\" duration=\"\(t(max(duration, (rows.last?.time ?? 0) + 1)))\">\n"
         for r in rows { s += "      <marker start=\"\(t(r.time))\" duration=\"\(fd)\" value=\"\(esc(label(r)) + " — " + esc(r.text))\"\(r.status == .resolved ? " completed=\"1\"" : "")/>\n" }
         s += "    </gap>\n  </spine></sequence></project></event></library>\n</fcpxml>\n"
         return s
@@ -53,7 +53,7 @@ enum MarkerExport {
     /// XML « xmeml » (Premiere Pro : Fichier › Importer) : séquence vide avec marqueurs.
     static func premiereXML(_ rows: [MarkerRow], fps: Double, title: String, duration: Double) -> String {
         let frames = Int((max(duration, (rows.last?.time ?? 0) + 1) * fps).rounded())
-        var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE xmeml>\n<xmeml version=\"4\">\n  <sequence id=\"mframes\"><name>\(esc(title))</name><duration>\(frames)</duration>\n    <rate><timebase>\(Int(fps.rounded()))</timebase><ntsc>FALSE</ntsc></rate>\n"
+        var s = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE xmeml>\n<xmeml version=\"4\">\n  <sequence id=\"mreview\"><name>\(esc(title))</name><duration>\(frames)</duration>\n    <rate><timebase>\(Int(fps.rounded()))</timebase><ntsc>FALSE</ntsc></rate>\n"
         for r in rows {
             let f = Int((r.time * fps).rounded())
             s += "    <marker><name>\(esc(label(r)))</name><comment>\(esc(r.text))</comment><in>\(f)</in><out>\(f + 1)</out></marker>\n"
@@ -66,12 +66,12 @@ enum MarkerExport {
     static func afterEffectsScript(_ rows: [MarkerRow]) -> String {
         let data = rows.map { r in "{n:\(r.number),t:\(String(format: "%.3f", r.time)),s:\(r.status == .resolved ? 1 : 0),a:\(jsString(r.author)),x:\(jsString(r.text))}" }.joined(separator: ",\n  ")
         return """
-        // mFRAMES — retours du client en marqueurs de composition (généré).
+        // mREVIEW — retours du client en marqueurs de composition (généré).
         (function () {
           var rows = [\n  \(data)\n];
           var comp = app.project.activeItem;
-          if (!(comp instanceof CompItem)) { alert("mFRAMES : ouvrez une composition."); return; }
-          app.beginUndoGroup("mFRAMES : marqueurs");
+          if (!(comp instanceof CompItem)) { alert("mREVIEW : ouvrez une composition."); return; }
+          app.beginUndoGroup("mREVIEW : marqueurs");
           for (var i = 0; i < rows.length; i++) {
             var r = rows[i];
             var m = new MarkerValue((r.s ? "✓ " : "● ") + "#" + r.n + " " + r.a + " — " + r.x);
@@ -79,7 +79,7 @@ enum MarkerExport {
             comp.markerProperty.setValueAtTime(r.t, m);
           }
           app.endUndoGroup();
-          alert("mFRAMES : " + rows.length + " marqueur(s) ajouté(s).");
+          alert("mREVIEW : " + rows.length + " marqueur(s) ajouté(s).");
         })();
 
         """

@@ -1,4 +1,4 @@
-// mFRAMES — `mFRAMES --selftest` : essai sans fenêtre de la session chiffrée (annotation de bout en bout, position de lecture partagée,
+// mREVIEW — `mREVIEW --selftest` : essai sans fenêtre de la session chiffrée (annotation de bout en bout, position de lecture partagée,
 // coupure et reprise, clé fausse refusée). Code de sortie 0 si tout passe.
 import Foundation
 import AppKit
@@ -16,8 +16,8 @@ enum SelfTest {
     }
 
     static func run() -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-selftest-\(UUID().uuidString)")
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mreview-selftest-\(UUID().uuidString)")
         let hostStore = ReviewStore(dir: tmp.appendingPathComponent("host"), authorName: "Stéphan", keyService: "test")
         let clientStore = ReviewStore(dir: tmp.appendingPathComponent("client"), authorName: "Marie", keyService: "test")
         let version = UUID()
@@ -34,7 +34,7 @@ enum SelfTest {
         let port = host.invitation.port ?? 0
         check(port != 0, "l'hôte écoute sur un port libre (\(port))")
 
-        client.connect(host: ProcessInfo.processInfo.environment["MFRAMES_TEST_HOST"] ?? "127.0.0.1", port: port)
+        client.connect(host: ProcessInfo.processInfo.environment["MREVIEW_TEST_HOST"] ?? "127.0.0.1", port: port)
         check(wait { client.state == .connected }, "le client se connecte et échange sa présentation")
 
         // 1. annotation du client → hôte
@@ -165,8 +165,8 @@ enum SelfTest {
 extension SelfTest {
     /// `--selftest-relay hôte:port` : hôte et client passent tous deux par le relais (mode « relais seulement »), chiffré de bout en bout, avec coupure.
     static func runRelay(_ addr: String) -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-relay-\(UUID().uuidString)")
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mreview-relay-\(UUID().uuidString)")
         let hs = ReviewStore(dir: tmp.appendingPathComponent("h"), authorName: "Stéphan", keyService: "test")
         let cs = ReviewStore(dir: tmp.appendingPathComponent("c"), authorName: "Marie", keyService: "test")
         let inv = Invitation.new()
@@ -237,11 +237,11 @@ extension SelfTest {
 
     /// `--selftest-bridge` : pont local — jeton, hôte étranger refusé, lecture, statut, nouvelle version, exports de marqueurs.
     @MainActor static func runBridge() -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-bridge-\(UUID().uuidString)")
-        setenv("MFRAMES_DATA_DIR", tmp.path, 1)
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mreview-bridge-\(UUID().uuidString)")
+        setenv("MREVIEW_DATA_DIR", tmp.path, 1)
         let port = UInt16(30000 + Int.random(in: 0 ..< 20000))
-        setenv("MFRAMES_BRIDGE_PORT", String(port), 1)
+        setenv("MREVIEW_BRIDGE_PORT", String(port), 1)
         let model = AppModel.shared
         DemoData.load(into: model)
         model.bridgeEnabled = true
@@ -327,13 +327,13 @@ extension SelfTest {
 extension SelfTest {
     /// `--web-demo [secondes]` : héberge une session de démonstration avec le serveur web et affiche l'adresse du client navigateur ; affiche aussi ce qu'il envoie (essais Playwright).
     @MainActor static func runWebDemo(seconds: Double) -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-web-\(UUID().uuidString)")
-        setenv("MFRAMES_DATA_DIR", tmp.path, 1)
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mreview-web-\(UUID().uuidString)")
+        setenv("MREVIEW_DATA_DIR", tmp.path, 1)
         let model = AppModel.shared
         DemoData.load(into: model)
-        // Essai d'un autre média (vidéo, PDF) : MFRAMES_DEMO_MEDIA=chemin.
-        if let media = ProcessInfo.processInfo.environment["MFRAMES_DEMO_MEDIA"] { model.addProject(url: URL(fileURLWithPath: media)) }
+        // Essai d'un autre média (vidéo, PDF) : MREVIEW_DEMO_MEDIA=chemin.
+        if let media = ProcessInfo.processInfo.environment["MREVIEW_DEMO_MEDIA"] { model.addProject(url: URL(fileURLWithPath: media)) }
         model.startHosting()
         _ = wait(5) { model.invitation?.webPort != nil && model.invitation?.port != nil && model.invitation?.host != nil }
         guard let inv = model.invitation, inv.webPort != nil else { print("ÉCHEC : pas de serveur web"); return 1 }
@@ -349,7 +349,7 @@ extension SelfTest {
             for a in model.store.annotations.values where a.author.id.hasPrefix("WEB-") && !seen.contains(a.id) { seen.insert(a.id); print("WEB_ANNOTATION kind=\(a.kind.rawValue) x=\(String(format: "%.2f", a.x)) time=\(a.time.map { String($0) } ?? "-")"); fflush(stdout) }
             for a in model.store.annotations.values where a.author.name == "Essai deux Mac" && !seen.contains(a.id) { seen.insert(a.id); print("CLIENT_ANNOTATION \(a.text)"); fflush(stdout) }
             for m in model.store.messages.values where m.author.id.hasPrefix("WEB-") && !seen.contains(m.id) { seen.insert(m.id); print("WEB_MESSAGE \(m.text)"); fflush(stdout) }
-            if FileManager.default.fileExists(atPath: "/tmp/mframes-web-stop") { break }
+            if FileManager.default.fileExists(atPath: "/tmp/mreview-web-stop") { break }
         }
         model.stopSession()
         try? FileManager.default.removeItem(at: tmp)
@@ -358,9 +358,9 @@ extension SelfTest {
 }
 
 extension SelfTest {
-    /// `--bridge-demo [secondes]` : données de démonstration, pont local actif ; écrit bridge.json dans MFRAMES_DATA_DIR et attend (essais des modules des logiciels de montage).
+    /// `--bridge-demo [secondes]` : données de démonstration, pont local actif ; écrit bridge.json dans MREVIEW_DATA_DIR et attend (essais des modules des logiciels de montage).
     @MainActor static func runBridgeDemo(seconds: Double) -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
         let model = AppModel.shared
         DemoData.load(into: model)
         model.bridgeEnabled = true
@@ -369,7 +369,7 @@ extension SelfTest {
         let end = Date().addingTimeInterval(seconds)
         while Date() < end {
             RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-            if FileManager.default.fileExists(atPath: "/tmp/mframes-bridge-stop") { break }
+            if FileManager.default.fileExists(atPath: "/tmp/mreview-bridge-stop") { break }
         }
         return 0
     }
@@ -405,9 +405,9 @@ extension SelfTest {
 extension SelfTest {
     /// `--selftest-remote` : session réelle avec ouverture de port sur la vraie box, lien Internet, puis fermeture et vérification qu'aucun port ne reste ouvert. À lancer sur demande seulement.
     @MainActor static func runRemote() -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-remote-\(UUID().uuidString)")
-        setenv("MFRAMES_DATA_DIR", tmp.path, 1)
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mreview-remote-\(UUID().uuidString)")
+        setenv("MREVIEW_DATA_DIR", tmp.path, 1)
         let model = AppModel.shared
         DemoData.load(into: model)
         model.network.useUPnP = true
@@ -427,11 +427,11 @@ extension SelfTest {
         return failures == 0 ? 0 : 1
     }
 
-    /// `--join-demo "<lien mframes://…>"` : rejoint une session `--web-demo` d'un autre processus ou d'un autre Mac, vérifie la réception (retours, copie du proxy), envoie une annotation.
+    /// `--join-demo "<lien mreview://…>"` : rejoint une session `--web-demo` d'un autre processus ou d'un autre Mac, vérifie la réception (retours, copie du proxy), envoie une annotation.
     @MainActor static func runJoinDemo(link: String) -> Int32 {
-        setenv("MFRAMES_NO_KEYCHAIN", "1", 1)
-        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mframes-join-\(UUID().uuidString)")
-        setenv("MFRAMES_DATA_DIR", tmp.path, 1)
+        setenv("MREVIEW_NO_KEYCHAIN", "1", 1)
+        let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("mreview-join-\(UUID().uuidString)")
+        setenv("MREVIEW_DATA_DIR", tmp.path, 1)
         UserDefaults.standard.setVolatileDomain(["authorName": "Essai deux Mac"], forName: UserDefaults.argumentDomain)     // sans rien écrire dans les préférences
         let model = AppModel.shared
         guard Invitation(link: link) != nil else { print("  ÉCHEC  lien invalide"); return 1 }

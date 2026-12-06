@@ -1,4 +1,4 @@
-// mFRAMES — réglages : apparence (clair, sombre, auto), service en arrière-plan, réseau (tout est configurable : produit distribuable).
+// mREVIEW — réglages : apparence (clair, sombre, auto), service en arrière-plan, réseau (tout est configurable : produit distribuable).
 import SwiftUI
 import ServiceManagement
 

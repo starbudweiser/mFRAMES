@@ -1,4 +1,4 @@
-// mFRAMES — journal local chiffré (SQLite). Toute modification y est écrite d'abord, avant d'être envoyée : une coupure ne perd rien.
+// mREVIEW — journal local chiffré (SQLite). Toute modification y est écrite d'abord, avant d'être envoyée : une coupure ne perd rien.
 // Les charges utiles sont chiffrées (AES-GCM) avec une clé gardée dans le Trousseau.
 import Foundation
 import SQLite3
@@ -6,11 +6,11 @@ import CryptoKit
 import Security
 
 enum LocalKey {
-    /// Clé du journal : Trousseau ; essais (`MFRAMES_NO_KEYCHAIN=1`) et démo (`MFRAMES_DEMO=1`) : fichier à côté du journal.
+    /// Clé du journal : Trousseau ; essais (`MREVIEW_NO_KEYCHAIN=1`) et démo (`MREVIEW_DEMO=1`) : fichier à côté du journal.
     /// La démo ne touche jamais au Trousseau : lancée avec un dossier personnel factice, macOS afficherait « Trousseau introuvable ».
     static func load(dir: URL, service: String) -> SymmetricKey {
         let env = ProcessInfo.processInfo.environment
-        if env["MFRAMES_NO_KEYCHAIN"] != nil || env["MFRAMES_DEMO"] != nil {
+        if env["MREVIEW_NO_KEYCHAIN"] != nil || env["MREVIEW_DEMO"] != nil {
             let f = dir.appendingPathComponent("journal.key")
             if let d = try? Data(contentsOf: f), d.count == 32 { return SymmetricKey(data: d) }
             let k = SymmetricKey(size: .bits256)
@@ -22,7 +22,12 @@ enum LocalKey {
                                 kSecAttrAccount as String: "journal", kSecReturnData as String: true]
         var out: CFTypeRef?
         if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data, d.count == 32 { return SymmetricKey(data: d) }
-        let k = SymmetricKey(size: .bits256)
+        // ancienne appli mFRAMES : on reprend sa clé (sinon le journal migré serait illisible), puis on la range sous le nouveau service
+        var legacy: CFTypeRef?
+        var lq = q; lq[kSecAttrService as String] = service.replacingOccurrences(of: "fr.stephan.mreview", with: LegacyMigration.legacyID)
+        let migrated = lq[kSecAttrService as String] as? String != service
+            && SecItemCopyMatching(lq as CFDictionary, &legacy) == errSecSuccess && (legacy as? Data)?.count == 32
+        let k = migrated ? SymmetricKey(data: legacy as! Data) : SymmetricKey(size: .bits256)
         let d = k.withUnsafeBytes { Data($0) }
         var add = q; add.removeValue(forKey: kSecReturnData as String); add[kSecValueData as String] = d
         SecItemAdd(add as CFDictionary, nil)

@@ -1,4 +1,4 @@
-// mFRAMES — état d'une review : annotations et messages déduits du journal, horloge logique, projets.
+// mREVIEW — état d'une review : annotations et messages déduits du journal, horloge logique, projets.
 // Écrire d'abord dans le journal, puis appliquer à l'état, puis prévenir la session (qui envoie).
 import Foundation
 import Combine
@@ -18,7 +18,7 @@ final class ReviewStore: ObservableObject {
     var onLocalOp: ((Op) -> Void)?
 
     static func dataDir(name: String) -> URL {
-        if let e = ProcessInfo.processInfo.environment["MFRAMES_DATA_DIR"] { return URL(fileURLWithPath: e) }
+        if let e = ProcessInfo.processInfo.environment["MREVIEW_DATA_DIR"] { return URL(fileURLWithPath: e) }
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent(name)
     }
 

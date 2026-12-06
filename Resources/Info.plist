@@ -4,7 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>en</string>
 	<key>CFBundleDisplayName</key><string>__NAME__</string>
-	<key>CFBundleExecutable</key><string>mFRAMES</string>
+	<key>CFBundleExecutable</key><string>__EXEC__</string>
+	__EXTRA__
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key><string>__ID__</string>
 	<key>CFBundleLocalizations</key><array><string>fr</string><string>en</string><string>es</string><string>it</string></array>
@@ -12,13 +13,13 @@
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>__VERSION__</string>
 	<key>CFBundleVersion</key><string>__BUILD__</string>
-	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Invitation mFRAMES</string><key>CFBundleURLSchemes</key><array><string>mframes</string></array></dict></array>
+	<key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>Invitation mREVIEW</string><key>CFBundleURLSchemes</key><array><string>mreview</string><string>mframes</string></array></dict></array>
 	<key>LSApplicationCategoryType</key><string>public.app-category.video</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>NSBonjourServices</key><array><string>_mframes._tcp</string></array>
-	<key>NSLocalNetworkUsageDescription</key><string>mFRAMES uses the local network to connect you directly with your client during a review session.</string>
-	<key>NSMicrophoneUsageDescription</key><string>mFRAMES uses the microphone to dictate your comments.</string>
-	<key>NSSpeechRecognitionUsageDescription</key><string>mFRAMES turns your voice into text for your comments.</string>
+	<key>NSLocalNetworkUsageDescription</key><string>mREVIEW uses the local network to connect you directly with your client during a review session.</string>
+	<key>NSMicrophoneUsageDescription</key><string>mREVIEW uses the microphone to dictate your comments.</string>
+	<key>NSSpeechRecognitionUsageDescription</key><string>mREVIEW turns your voice into text for your comments.</string>
 	<key>NSHighResolutionCapable</key><true/>
 	<key>NSHumanReadableCopyright</key><string>© 2026 Starbudweiser</string>
 	<key>NSPrincipalClass</key><string>NSApplication</string>

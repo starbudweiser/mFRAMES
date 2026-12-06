@@ -1,21 +1,24 @@
-# mFRAMES
+# mREVIEW
 
 ## About
 
-**mFRAMES** is a native macOS app for live review and annotation between a provider and their client: video, photos, PDF and layouts, design mockups. Both sides work together in real time over an end-to-end encrypted direct connection, with no hosting of the media on a third-party platform. The client needs nothing installed: a link opens the review in any browser.
+**mREVIEW** is a native macOS app for live review and annotation between a provider and their client: video, photos, PDF and layouts, design mockups. Both sides work together in real time over an end-to-end encrypted direct connection, with no hosting of the media on a third-party platform. The client needs nothing installed: a link opens the review in any browser.
 
 To reach a client outside your local network, turn on automatic port opening (UPnP) or enter your public address; the invitation window tells you whether the link works from the Internet. The page is then served over plain http, while media and feedback stay encrypted. The client only sees the project they were invited to.
 
+- Formerly named **mFRAMES**: renamed in 1.6.0 because the app reviews photos, videos and documents. Existing installations update to mREVIEW by themselves, and your projects and settings are carried over. Old `mframes://` invitation links still open.
 - Authors: Starbudweiser & Claude Code (Anthropic) — MIT License, © 2026 Starbudweiser.
 - Provided as is, without warranty. Part of the **DESKTOP MAC TOOLKIT**.
-- In the app: menu **mFRAMES ▸ About mFRAMES**.
+- In the app: menu **mREVIEW ▸ About mREVIEW**.
 
-![An A2 poster under review in mFRAMES: the client's pins and zone on the image, and the feedback thread with open and resolved notes.](docs/screenshot.png)
+![An A2 poster under review in mREVIEW: the client's pins and zone on the image, and the feedback thread with open and resolved notes.](docs/screenshot.png)
+
+*Section française :* mREVIEW s'appelait mFRAMES jusqu'à la 1.6.0. La mise à jour automatique installe mREVIEW, reprend vos projets, vos réglages et votre clé, et les anciens liens `mframes://` fonctionnent toujours.
 
 ## Fonctions (1.0)
 
 - **Session en direct** : le prestataire invite son client (code, QR code ou lien) ; annotations, réponses et position de lecture (« Suivez-moi ») circulent en pair-à-pair, chiffrées de bout en bout (AES-GCM, clé dérivée du secret de l'invitation, compteur anti-rejeu).
-- **Client sans installation** : un serveur web intégré sert la page du client ; le secret reste dans le fragment du lien (jamais envoyé au serveur), le chiffrement est le même (WebCrypto, ou JavaScript pur sur une page http du réseau local). Une app cliente peut aussi ouvrir l'invitation (`mframes://…`).
+- **Client sans installation** : un serveur web intégré sert la page du client ; le secret reste dans le fragment du lien (jamais envoyé au serveur), le chiffrement est le même (WebCrypto, ou JavaScript pur sur une page http du réseau local). Une app cliente peut aussi ouvrir l'invitation (`mreview://…`).
 - **Client à distance** : avec l'ouverture de port (UPnP, à activer), le lien d'invitation porte votre adresse publique et les ports sont refermés à la fin de la session ; une adresse publique ou un nom de domaine peuvent aussi être saisis. Sans accès possible (opérateur à adresse partagée, UPnP refusé), la fenêtre d'invitation le dit. La page est alors servie en http : les médias et les retours restent chiffrés, mais préférez l'app cliente sur un réseau dont vous vous méfiez. Le client ne voit que le projet pour lequel il est invité.
 - **Médias** : vidéo (proxy H.264 720p), images (JPEG ≤ 2560 px), PDF (pages), PSD (aperçu composite) et AI (PDF) ; les proxys passent par blocs de 256 Ko reprenables, avec vérification d'empreinte SHA-256. Les originaux ne quittent jamais le Mac du prestataire.
 - **Copie locale du client** : le client garde le proxy complet (plafond d'espace réglable, effaçable) et continue sa review hors ligne ; tout se synchronise au retour.
@@ -28,7 +31,7 @@ To reach a client outside your local network, turn on automatic port opening (UP
 ## État de validation et limites (1.0)
 
 Essayé pour de bon (16/11/2026) :
-- **DaVinci Resolve 21** : les deux scripts tournent dans Resolve (import des retours en marqueurs rouge / vert aux bons instants, renvoi à mFRAMES d'un marqueur passé en vert, relance sans doublon, rendu de la timeline envoyé comme nouvelle version).
+- **DaVinci Resolve 21** : les deux scripts tournent dans Resolve (import des retours en marqueurs rouge / vert aux bons instants, renvoi à mREVIEW d'un marqueur passé en vert, relance sans doublon, rendu de la timeline envoyé comme nouvelle version).
 - **UPnP** : redirection d'un port ouverte sur la vraie box, confirmée par elle, puis supprimée. UPnP est désactivé par défaut et la redirection est supprimée à la fin de la session.
 - **Hôte et client en deux processus** séparés par l'adresse réseau réelle du Mac : retours, copie du proxy, annotation en retour.
 - **PSD (avec calques), AI (PDF)** : aperçus corrects sur plusieurs fichiers ; **INDD** : pas d'aperçu possible, l'app l'indique et demande un export PDF.
@@ -42,11 +45,11 @@ Pas essayé :
 
 ## Développement
 
-- `DEV=1 ./build_app.sh` : édition de développement (`mFRAMES DEV`, données à part) ; `./build_app.sh` : version locale installée.
+- `DEV=1 ./build_app.sh` : édition de développement (`mREVIEW DEV`, données à part) ; `./build_app.sh` : version locale installée.
 - `./tests/run_all.sh` : tous les essais sans fenêtre (langues, modules, chiffrement du client web, session / transfert / coupure, relais, pont local, réseau, proxys, client navigateur sous Chromium).
-- Essais ponctuels : `mFRAMES --selftest`, `--selftest-relay hôte:port`, `--selftest-bridge`, `--selftest-net`, `--make-proxy fichier…`, `--capture sortie.png --theme sombre|clair` (avec `MFRAMES_DEMO=1`).
+- Essais ponctuels : `mREVIEW --selftest`, `--selftest-relay hôte:port`, `--selftest-bridge`, `--selftest-net`, `--make-proxy fichier…`, `--capture sortie.png --theme sombre|clair` (avec `MREVIEW_DEMO=1`).
 - Publication : `./release.sh 1.0.0` (build universel, notarisation, release GitHub).
-- Conception : `mFRAMES_Conception_v1.pdf` et `maquettes/`.
+- Conception : `mREVIEW_Conception_v1.pdf` et `maquettes/`.
 
 ## Support / Soutenir
 
