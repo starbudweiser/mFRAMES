@@ -12,6 +12,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         AppDelegate.shared = self
+        // la clé d'abord : une éventuelle alerte s'affiche avant la construction du modèle
+        LegacyMigration.run()
+        _ = LocalKey.load(dir: ReviewStore.dataDir(name: AppModel.appName), service: Bundle.main.bundleIdentifier ?? "fr.stephan.mreview")
         let model = AppModel.shared
         if DemoData.enabled { DemoData.load(into: model) }
         if let t = arg("--theme"), let a = Appearance(rawValue: t) { model.appearance = a } else { model.applyAppearance() }

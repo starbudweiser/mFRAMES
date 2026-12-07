@@ -4,6 +4,7 @@ import Foundation
 import SQLite3
 import CryptoKit
 import Security
+import AppKit
 
 enum LocalKey {
     /// Clé du journal : Trousseau ; essais (`MREVIEW_NO_KEYCHAIN=1`) et démo (`MREVIEW_DEMO=1`) : fichier à côté du journal.
@@ -18,20 +19,51 @@ enum LocalKey {
             try? d.write(to: f); try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: f.path)
             return k
         }
+        if let k = cached[service] { return k }
+        while true {
+            if let k = keychain(service: service) { cached[service] = k; return k }
+            askAgain()
+        }
+    }
+
+    private static var cached: [String: SymmetricKey] = [:]
+
+    /// Clé lue ou créée dans le Trousseau ; nil si une clé existe mais n'a pas pu être lue (refus, trousseau verrouillé).
+    /// Dans ce cas on n'en crée surtout pas une autre : le journal déjà écrit deviendrait illisible.
+    private static func keychain(service: String) -> SymmetricKey? {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
                                 kSecAttrAccount as String: "journal", kSecReturnData as String: true]
         var out: CFTypeRef?
-        if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let d = out as? Data, d.count == 32 { return SymmetricKey(data: d) }
-        // ancienne appli mFRAMES : on reprend sa clé (sinon le journal migré serait illisible), puis on la range sous le nouveau service
-        var legacy: CFTypeRef?
-        var lq = q; lq[kSecAttrService as String] = service.replacingOccurrences(of: "fr.stephan.mreview", with: LegacyMigration.legacyID)
-        let migrated = lq[kSecAttrService as String] as? String != service
-            && SecItemCopyMatching(lq as CFDictionary, &legacy) == errSecSuccess && (legacy as? Data)?.count == 32
-        let k = migrated ? SymmetricKey(data: legacy as! Data) : SymmetricKey(size: .bits256)
-        let d = k.withUnsafeBytes { Data($0) }
+        var status = SecItemCopyMatching(q as CFDictionary, &out)
+        // ancienne appli mFRAMES : on reprend sa clé, puis on la range sous le nouveau service
+        let old = service.replacingOccurrences(of: "fr.stephan.mreview", with: LegacyMigration.legacyID)
+        if status == errSecItemNotFound, old != service {
+            var lq = q; lq[kSecAttrService as String] = old
+            status = SecItemCopyMatching(lq as CFDictionary, &out)
+            if status == errSecSuccess, let d = out as? Data, d.count == 32 { store(d, q); return SymmetricKey(data: d) }
+        }
+        if status == errSecSuccess, let d = out as? Data, d.count == 32 { return SymmetricKey(data: d) }
+        guard status == errSecItemNotFound || status == errSecSuccess else { return nil }
+        let k = SymmetricKey(size: .bits256)
+        store(k.withUnsafeBytes { Data($0) }, q)
+        return k
+    }
+
+    private static func store(_ d: Data, _ q: [String: Any]) {
         var add = q; add.removeValue(forKey: kSecReturnData as String); add[kSecValueData as String] = d
         SecItemAdd(add as CFDictionary, nil)
-        return k
+    }
+
+    /// Accès refusé : réessayer (macOS redemande) ou quitter. En mode silencieux, on quitte sans fenêtre.
+    private static func askAgain() {
+        if CommandLine.arguments.contains("--silent") { exit(1) }
+        let alert = NSAlert()
+        alert.messageText = L.t("key.denied")
+        alert.informativeText = L.t("key.denied.body")
+        alert.addButton(withTitle: L.t("key.retry"))
+        alert.addButton(withTitle: L.t("key.quit"))
+        NSApp.activate(ignoringOtherApps: true)
+        if alert.runModal() != .alertFirstButtonReturn { exit(0) }
     }
 }
 
