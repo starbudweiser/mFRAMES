@@ -3,7 +3,13 @@
 // le journal garde toutes les opérations, l'état s'en déduit (la plus récente gagne), la fusion est donc sans perte ni doublon.
 import Foundation
 
-enum MediaKind: String, Codable { case video, image, pdf, design }
+enum MediaKind: String, Codable {
+    case video, image, pdf, design, audio
+    /// Un média qui se lit dans le temps : lecteur, instant des épingles, suivi de la lecture.
+    var isTimed: Bool { self == .video || self == .audio }
+    /// Un genre ajouté par une version plus récente ne bloque pas la session.
+    init(from decoder: Decoder) throws { self = MediaKind(rawValue: try decoder.singleValueContainer().decode(String.self)) ?? .design }
+}
 enum AnnotationKind: String, Codable { case pin, zone }
 enum ReviewStatus: String, Codable { case open, resolved }
 

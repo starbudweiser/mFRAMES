@@ -37,6 +37,14 @@ enum ProxyMaker {
             ex.outputURL = out; ex.outputFileType = .mp4; ex.shouldOptimizeForNetworkUse = true
             await ex.export()
             return ex.status == .completed ? out : nil
+        case .audio:
+            let out = base.appendingPathExtension("m4a")
+            if fresh(out) { return out }
+            try? FileManager.default.removeItem(at: out)
+            guard let ex = AVAssetExportSession(asset: AVURLAsset(url: src), presetName: AVAssetExportPresetAppleM4A) else { return nil }
+            ex.outputURL = out; ex.outputFileType = .m4a; ex.shouldOptimizeForNetworkUse = true
+            await ex.export()
+            return ex.status == .completed ? out : nil
         case .image:
             return jpeg(from: src, to: base.appendingPathExtension("jpg"), fresh: fresh)
         case .pdf:

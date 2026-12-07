@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if let out = arg("--capture-invite") { openMainWindow(show: false); model.invite(); capture(to: out, delay: Double(arg("--delay") ?? "") ?? 7); return }
         if let out = arg("--capture-settings") { captureSettings(tab: Int(arg("--tab") ?? "") ?? 1, to: out); return }
         if let link = arg("--join") { model.join(link: link) }      // essais : rejoindre une session au lancement
-        if let out = arg("--capture") { openMainWindow(show: false); capture(to: out, delay: Double(arg("--delay") ?? "") ?? 0.8); return }
+        if let out = arg("--capture") { if let m = ProcessInfo.processInfo.environment["MREVIEW_DEMO_MEDIA"] { model.addProject(url: URL(fileURLWithPath: m)) }; openMainWindow(show: false); capture(to: out, delay: Double(arg("--delay") ?? "") ?? 0.8); return }
         if args.contains("--silent") { openMainWindow(show: false); return }
         openMainWindow(show: true)
     }

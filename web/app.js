@@ -21,25 +21,25 @@ const I18N = {
         lost: "Connexion perdue : vos retours sont conservés, nouvelle tentative…", synced: "Synchronisé", offline: "hors ligne", localCopy: "Copie locale {0} %",
         you: "Vous", open: "Ouvert", resolved: "Résolu", delete: "Supprimer", version: "Version affichée", play: "Lecture / pause (Espace)", frameBack: "Image précédente (←)", frameFwd: "Image suivante (→)", mute: "Couper le son", fullscreen: "Plein écran",
         pdfNote: "Les épingles ne sont pas disponibles sur un PDF dans le navigateur : écrivez vos retours en précisant la page.", pdfOpen: "Ouvrir le PDF", badlink: "Ce lien est incomplet. Demandez à votre prestataire de vous le renvoyer.",
-        k_video: "Vidéo", k_image: "Image", k_pdf: "PDF", k_design: "Maquette" },
+        k_video: "Vidéo", k_audio: "Audio", k_image: "Image", k_pdf: "PDF", k_design: "Maquette" },
   en: { prevPage: "Previous page (←)", nextPage: "Next page (→)", page: "p.", pdfNoView: "This browser can't show PDFs inside the page. Open the document, then write your feedback here and mention the page.", join: "Open the invitation link you received from your provider.", follow: "Follow me", waiting: "Waiting for the media…", pin: "Pin", zone: "Zone", feedback: "Feedback",
         openCount: "{0} open", placeholder: "Reply or annotate…", send: "Send", askName: "Your name (visible to your provider)", defaultName: "Client", enter: "Join",
         lost: "Connection lost: your feedback is kept, reconnecting…", synced: "Synced", offline: "offline", localCopy: "Local copy {0}%",
         you: "You", open: "Open", resolved: "Resolved", delete: "Delete", version: "Version shown", play: "Play / pause (Space)", frameBack: "Previous frame (←)", frameFwd: "Next frame (→)", mute: "Mute", fullscreen: "Full screen",
         pdfNote: "Pins are not available on a PDF in the browser: write your feedback and mention the page.", pdfOpen: "Open the PDF", badlink: "This link is incomplete. Ask your provider to send it again.",
-        k_video: "Video", k_image: "Image", k_pdf: "PDF", k_design: "Design file" },
+        k_video: "Video", k_audio: "Audio", k_image: "Image", k_pdf: "PDF", k_design: "Design file" },
   es: { prevPage: "Página anterior (←)", nextPage: "Página siguiente (→)", page: "pág.", pdfNoView: "Este navegador no muestra PDF dentro de la página. Abre el documento y escribe aquí tus comentarios indicando la página.", join: "Abre el enlace de invitación recibido de tu proveedor.", follow: "Sígueme", waiting: "Esperando el archivo…", pin: "Chincheta", zone: "Zona", feedback: "Comentarios",
         openCount: "{0} abiertos", placeholder: "Responder o anotar…", send: "Enviar", askName: "Tu nombre (visible para tu proveedor)", defaultName: "Cliente", enter: "Entrar",
         lost: "Conexión perdida: tus comentarios se conservan, reconectando…", synced: "Sincronizado", offline: "sin conexión", localCopy: "Copia local {0} %",
         you: "Tú", open: "Abierto", resolved: "Resuelto", delete: "Eliminar", version: "Versión mostrada", play: "Reproducir / pausa (Espacio)", frameBack: "Fotograma anterior (←)", frameFwd: "Fotograma siguiente (→)", mute: "Silenciar", fullscreen: "Pantalla completa",
         pdfNote: "En un PDF no hay chinchetas en el navegador: escribe tus comentarios indicando la página.", pdfOpen: "Abrir el PDF", badlink: "Este enlace está incompleto. Pide a tu proveedor que lo reenvíe.",
-        k_video: "Vídeo", k_image: "Imagen", k_pdf: "PDF", k_design: "Maqueta" },
+        k_video: "Vídeo", k_audio: "Audio", k_image: "Imagen", k_pdf: "PDF", k_design: "Maqueta" },
   it: { prevPage: "Pagina precedente (←)", nextPage: "Pagina successiva (→)", page: "pag.", pdfNoView: "Questo browser non mostra i PDF nella pagina. Apri il documento, poi scrivi qui i commenti indicando la pagina.", join: "Apri il link d'invito ricevuto dal tuo fornitore.", follow: "Seguimi", waiting: "In attesa del file…", pin: "Spilla", zone: "Area", feedback: "Commenti",
         openCount: "{0} aperti", placeholder: "Rispondi o annota…", send: "Invia", askName: "Il tuo nome (visibile al tuo fornitore)", defaultName: "Cliente", enter: "Entra",
         lost: "Connessione persa: i tuoi commenti sono conservati, riconnessione…", synced: "Sincronizzato", offline: "offline", localCopy: "Copia locale {0}%",
         you: "Tu", open: "Aperto", resolved: "Risolto", delete: "Elimina", version: "Versione mostrata", play: "Riproduci / pausa (Spazio)", frameBack: "Fotogramma precedente (←)", frameFwd: "Fotogramma successivo (→)", mute: "Muto", fullscreen: "Schermo intero",
         pdfNote: "Su un PDF le spille non sono disponibili nel browser: scrivi i commenti indicando la pagina.", pdfOpen: "Apri il PDF", badlink: "Il link è incompleto. Chiedi al fornitore di inviarlo di nuovo.",
-        k_video: "Video", k_image: "Immagine", k_pdf: "PDF", k_design: "Bozzetto" },
+        k_video: "Video", k_audio: "Audio", k_image: "Immagine", k_pdf: "PDF", k_design: "Bozzetto" },
 };
 const frag = new URLSearchParams(location.hash.slice(1));
 const LANG = (() => {
@@ -59,6 +59,7 @@ const ICON = {
   video: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 5v14M16 5v14M4 12h16"/></svg>',
   image: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M5 17l5-5 4 4 2-2 3 3"/><circle cx="15" cy="9" r="1.3"/></svg>',
   pdf: '<svg viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"/></svg>',
+  audio: '<svg viewBox="0 0 24 24"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>',
   design: '<svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path class="f" d="M7 5v14l12-7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path class="f" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z"/></svg>',
@@ -205,7 +206,7 @@ async function finishFile(id) {
   S.requested.delete(id);
   if (sum !== offer.sha256) { S.chunks.set(id, []); S.requested.add(id); send({ fileRequest: { _0: { versionID: id, fromChunk: 0 } } }); return; }   // copie altérée : on repart de zéro
   const ext = offer.name.split(".").pop().toLowerCase();
-  const type = { mp4: "video/mp4", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", pdf: "application/pdf" }[ext] || "application/octet-stream";
+  const type = { mp4: "video/mp4", m4a: "audio/mp4", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", pdf: "application/pdf" }[ext] || "application/octet-stream";
   { const blob = new Blob(list, { type }), u = URL.createObjectURL(blob); S.files.set(id, u); BLOBS.set(u, blob); } S.progress.set(id, 1); S.chunks.delete(id);
   render();
 }
@@ -224,7 +225,7 @@ function play(v) { v.play().catch(() => { v.muted = true; v.play().catch(() => {
 function banner(t, ok, ms) { const b = $("banner"); clearTimeout(S.bannerTimer); b.textContent = t; b.className = "banner" + (ok ? " ok" : ""); if (ms) S.bannerTimer = setTimeout(() => b.classList.add("hidden"), ms); }
 function setPeer(on, name) { $("peerdot").className = "dot" + (on ? " on" : ""); $("peername").textContent = on ? name : T("offline"); }
 const curVersion = () => { for (const p of S.projects) for (const v of p.versions) if (v.id === S.versionID) return { p, v }; return null; };
-const video = () => document.querySelector("#stage video");
+const video = () => document.querySelector("#stage video, #stage audio");     // le lecteur, image ou son
 const nameOf = (cv) => ((cv.v.file && cv.v.file.name) || "").toLowerCase();
 const fps = () => { const o = S.offers.get(S.versionID); return (o && o.fps > 1 && o.fps < 1000) ? o.fps : 25; };
 const annotationsOf = (id) => [...S.annotations.values()].filter((a) => a.versionID === id && !a.deleted);
@@ -253,9 +254,9 @@ function renderHeader() {
 
 function renderStage() {
   const cv = curVersion(), stage = $("stage"), url = cv && S.files.get(cv.v.id);
-  const isVideo = !!url && nameOf(cv).endsWith(".mp4"), isDoc = !!url && nameOf(cv).endsWith(".pdf");
+  const isAudio = !!url && nameOf(cv).endsWith(".m4a"), isVideo = !!url && nameOf(cv).endsWith(".mp4"), isDoc = !!url && nameOf(cv).endsWith(".pdf");
   const usePdf = isDoc && PDF.ok !== false;
-  $("card").classList.toggle("video", isVideo || usePdf); $("dock").classList.toggle("hidden", !isVideo); $("tools").classList.toggle("hidden", !url || (isDoc && !usePdf));
+  $("card").classList.toggle("video", isVideo || isAudio || usePdf); $("dock").classList.toggle("hidden", !isVideo && !isAudio); $("tools").classList.toggle("hidden", !url || (isDoc && !usePdf));
   $("pager").classList.toggle("hidden", !usePdf || S.pages < 2);
   let m = stage.querySelector(".media");
   if (!url) {
@@ -269,6 +270,11 @@ function renderStage() {
     if (usePdf) {
       if (PDF.url !== url) { S.page = 0; S.pages = 0; }
       const cvs = document.createElement("canvas"); m.appendChild(cvs); wireMedia(m, cvs); stage.appendChild(m); openPdf(url, m, cvs); return;
+    } else if (isAudio) {
+      m.classList.add("sound");
+      const wave = document.createElement("canvas"), el = document.createElement("audio"); el.preload = "auto";
+      for (const n of ["loadedmetadata", "play", "pause", "seeked", "volumechange", "ended"]) el.addEventListener(n, () => { updatePlayer(); drawMarkers(); paintWave(); });
+      el.addEventListener("play", () => tick(el)); el.src = url; m.append(wave, el); wireMedia(m, wave); loadWave(url);
     } else if (isDoc) {
       // tablettes et téléphones (Android surtout) n'affichent pas un PDF dans un cadre : page grise avec une icône de module manquant
       const inline = navigator.pdfViewerEnabled === true || (navigator.pdfViewerEnabled === undefined && !/Android|iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
@@ -284,11 +290,12 @@ function renderStage() {
     }
     stage.appendChild(m);
   }
-  layout(); drawMarkers(); if (isVideo) updatePlayer();
+  layout(); drawMarkers(); if (isVideo || isAudio) updatePlayer();
 }
 // le média garde ses proportions dans la place disponible : les épingles tombent juste
 function layout() {
   const stage = $("stage"), m = stage.querySelector(".media:not(.doc)"); if (!m) return;
+  if (m.classList.contains("sound")) { m.style.width = stage.clientWidth + "px"; m.style.height = Math.min(260, stage.clientHeight) + "px"; paintWave(); return; }
   const el = m.firstElementChild, w = el.videoWidth || el.naturalWidth || (m.classList.contains("pagedoc") && PDF.w), h = el.videoHeight || el.naturalHeight || (m.classList.contains("pagedoc") && PDF.h); if (!w || !h) return;
   const k = Math.min(stage.clientWidth / w, stage.clientHeight / h);
   m.style.width = Math.floor(w * k) + "px"; m.style.height = Math.floor(h * k) + "px";
@@ -302,7 +309,8 @@ function drawMarkers(force) {
   const v = video(), numbers = numbersOf(cv.v.id), r = fps();
   // sur une vidéo, une épingle n'apparaît que sur l'image exacte de son instant (comme dans l'application)
   const pdf = m.classList.contains("pagedoc");
-  const list = annotationsOf(cv.v.id).filter((a) => pdf ? (a.page || 0) === S.page : (!v || a.time == null || Math.abs(Math.round(v.currentTime * r) - Math.round(a.time * r)) < 1));
+  const sound = m.classList.contains("sound");
+  const list = annotationsOf(cv.v.id).filter((a) => sound ? true : pdf ? (a.page || 0) === S.page : (!v || a.time == null || Math.abs(Math.round(v.currentTime * r) - Math.round(a.time * r)) < 1));
   const key = cv.v.id + S.page + S.selected + list.map((a) => a.id + a.lamport + numbers.get(a.id)).join();
   if (!force && key === shown && m.querySelector(".pin,.zone")) return;
   shown = key;
@@ -356,7 +364,7 @@ function select(a) {
 let ticking = false;
 function tick(v) {                  // pendant la lecture seulement : l'affichage suit l'image, puis tout s'arrête
   if (ticking) return; ticking = true;
-  const step = () => { updatePlayer(); drawMarkers(); if (!v.paused && v.isConnected) requestAnimationFrame(step); else ticking = false; };
+  const step = () => { updatePlayer(); drawMarkers(); paintWave(); if (!v.paused && v.isConnected) requestAnimationFrame(step); else ticking = false; };
   requestAnimationFrame(step);
 }
 let lastPlay = null, lastMute = null, marksKey = "";
@@ -394,8 +402,8 @@ function wireMedia(m, target) {
   m.addEventListener("pointerdown", (e) => { if (e.button !== 0) return; m.setPointerCapture(e.pointerId); S.drag = norm(e); if (video()) video().pause(); });
   m.addEventListener("pointermove", (e) => {
     if (!S.drag || S.tool !== "zone") return;
-    const s = S.drag, n = norm(e); if (!draft) { draft = document.createElement("div"); draft.className = "zone draft"; m.appendChild(draft); }
-    Object.assign(draft.style, { left: Math.min(s.x, n.x) * 100 + "%", top: Math.min(s.y, n.y) * 100 + "%", width: Math.abs(n.x - s.x) * 100 + "%", height: Math.abs(n.y - s.y) * 100 + "%" });
+    const s = S.drag, n = norm(e), sound = m.classList.contains("sound"); if (!draft) { draft = document.createElement("div"); draft.className = "zone draft"; m.appendChild(draft); }
+    Object.assign(draft.style, { left: Math.min(s.x, n.x) * 100 + "%", top: (sound ? 0 : Math.min(s.y, n.y)) * 100 + "%", width: Math.abs(n.x - s.x) * 100 + "%", height: (sound ? 1 : Math.abs(n.y - s.y)) * 100 + "%" });
   });
   m.addEventListener("pointercancel", end);
   m.addEventListener("pointerup", (e) => {
@@ -404,6 +412,11 @@ function wireMedia(m, target) {
     if (!cv) return;
     const a = { ...blank(cv, vid), x: s.x, y: s.y };
     if (S.tool === "zone" && moved) Object.assign(a, { kind: "zone", x: Math.min(s.x, n.x), y: Math.min(s.y, n.y), w: Math.abs(n.x - s.x), h: Math.abs(n.y - s.y) });
+    if (m.classList.contains("sound")) {          // sur le son, la position horizontale est l'instant ; une zone est un passage
+      if (!vid || !vid.duration) return;
+      if (a.kind === "zone") { a.y = 0; a.h = 1; }
+      a.time = a.x * vid.duration; vid.currentTime = a.time;
+    }
     S.selected = a.id; record("annotation", a);
   });
 }
@@ -425,7 +438,8 @@ $("form").onsubmit = (e) => {
   else if (nameOf(cv).endsWith(".pdf") && !PDF.doc) record("message", { id: newId(), versionID: cv.v.id, author: S.me, text: t, deleted: false, created: iso() });
   else {          // aucune épingle sélectionnée : une est posée au centre, à l'image affichée (comme dans l'application)
     const vid = video(); if (vid) vid.pause();
-    const a = { ...blank(cv, vid), x: 0.5, y: 0.5, text: t }; S.selected = a.id; record("annotation", a);
+    const x = nameOf(cv).endsWith(".m4a") && vid && vid.duration ? vid.currentTime / vid.duration : 0.5;
+    const a = { ...blank(cv, vid), x, y: 0.5, text: t }; S.selected = a.id; record("annotation", a);
   }
   $("text").value = "";
 };
@@ -467,3 +481,31 @@ async function gotoPage(n) {
 }
 function updatePager() { $("pnum").textContent = `${S.page + 1} / ${S.pages}`; $("pprev").disabled = S.page <= 0; $("pnext").disabled = S.page >= S.pages - 1; $("pager").classList.toggle("hidden", !PDF.doc || S.pages < 2); }
 $("pprev").onclick = () => gotoPage(S.page - 1); $("pnext").onclick = () => gotoPage(S.page + 1);
+
+// ---------- son : forme d'onde calculée dans le navigateur ----------
+const WAVE = { url: "", peaks: [] };
+async function loadWave(url) {
+  WAVE.url = url; WAVE.peaks = [];
+  try {
+    const data = await new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ko; r.readAsArrayBuffer(BLOBS.get(url)); });
+    const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100);
+    const buf = await new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko));
+    const ch = buf.getChannelData(0), n = 900, per = Math.max(1, Math.floor(ch.length / n)), peaks = [];
+    for (let i = 0; i + per <= ch.length; i += per) { let m = 0; for (let j = i; j < i + per; j += 4) m = Math.max(m, Math.abs(ch[j])); peaks.push(m); }
+    const top = Math.max(0.001, ...peaks);
+    if (WAVE.url === url) { WAVE.peaks = peaks.map((v) => v / top); paintWave(); }
+  } catch (e) { console.error(e); }       // sans forme d'onde, les barres restent plates et la lecture marche
+}
+function paintWave() {
+  const m = $("stage").querySelector(".media.sound"); if (!m) return;
+  const c = m.querySelector("canvas"), v = video(), k = Math.min(window.devicePixelRatio || 1, 2), w = m.clientWidth, h = m.clientHeight; if (!w || !h) return;
+  if (c.width !== Math.round(w * k) || c.height !== Math.round(h * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
+  const g = c.getContext("2d"), css = getComputedStyle(document.documentElement), played = v && v.duration ? v.currentTime / v.duration : 0, n = Math.floor(w / 4), P = WAVE.peaks;
+  g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, w, h);
+  for (let i = 0; i < n; i++) {
+    let p = 0; for (let j = Math.floor(i * P.length / n); j < Math.floor((i + 1) * P.length / n); j++) p = Math.max(p, P[j]);
+    const bh = Math.max(2, p * (h - 24));
+    g.fillStyle = css.getPropertyValue(i / n < played ? "--acc" : "--t3").trim(); g.fillRect(i * 4, (h - bh) / 2, 2.5, bh);
+  }
+  g.fillStyle = css.getPropertyValue("--t").trim(); g.fillRect(w * played - 1, 0, 2, h);
+}

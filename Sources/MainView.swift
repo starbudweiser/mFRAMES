@@ -243,7 +243,7 @@ struct MediaCard: View {
                 VStack {
                     ToolsCapsule(model: model)
                     Spacer()
-                    if p.kind == .video { PlayerDock(model: model, player: player) }
+                    if p.kind.isTimed { PlayerDock(model: model, player: player) }
                 }.padding(14)
             } else {
                 VStack(spacing: 12) {
@@ -256,12 +256,12 @@ struct MediaCard: View {
         .overlay { RoundedRectangle(cornerRadius: M.cardRadius, style: .continuous).strokeBorder(Theme.sep, lineWidth: 0.5) }
         .onChange(of: model.version?.id) { _ in
             if model.page != 0, model.session?.role != .client { model.page = 0 }
-            player.load(path: model.project?.kind == .video ? model.version?.mediaPath ?? "" : "")      // une vidéo quittée ne continue pas à jouer
+            player.load(path: model.project?.kind.isTimed == true ? model.version?.mediaPath ?? "" : "")      // une vidéo quittée ne continue pas à jouer
             fitToMedia()
             model.broadcastCursor()
         }
         .onReceive(player.$naturalSize) { fitToMedia(video: $0) }   // @Published émet avant la mise à jour : on prend la valeur reçue
-        .onAppear { if let v = model.version, model.project?.kind == .video { player.load(path: v.mediaPath) }; fitToMedia() }
+        .onAppear { if let v = model.version, model.project?.kind.isTimed == true { player.load(path: v.mediaPath) }; fitToMedia() }
     }
 
     /// Fenêtre à la taille du média : vidéo (dès que sa taille est lue), image / maquette (pixels).
@@ -320,9 +320,12 @@ struct MediaSurface: View {
     var body: some View {
         GeometryReader { g in
             let image = self.image
-            let r = fit(g.size, content: contentSize(image))
+            // audio : la forme d'onde occupe la largeur, entre la capsule d'outils et le lecteur
+            let r = project.kind == .audio ? CGRect(x: 28, y: 70, width: max(1, g.size.width - 56), height: max(40, min(260, g.size.height - 220))).offsetBy(dx: 0, dy: max(0, (g.size.height - 220 - min(260, g.size.height - 220)) / 2))
+                                           : fit(g.size, content: contentSize(image))
             ZStack(alignment: .topLeading) {
                 if project.kind == .video { VideoLayerView(player: player.player).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
+                else if project.kind == .audio, !version.mediaPath.isEmpty { WaveformView(path: version.mediaPath, player: player).frame(width: r.width, height: r.height).offset(x: r.minX, y: r.minY) }
                 else if let i = image { Image(nsImage: i).resizable().frame(width: r.width, height: r.height).clipShape(RoundedRectangle(cornerRadius: 6)).offset(x: r.minX, y: r.minY) }
                 else if version.mediaPath.isEmpty {
                     VStack(spacing: 10) {
@@ -346,7 +349,7 @@ struct MediaSurface: View {
                     }
                 }
                 if let s = dragStart, let e = dragNow, model.tool == .zone {
-                    RoundedRectangle(cornerRadius: 8).stroke(Theme.red, lineWidth: 2).frame(width: abs(e.x - s.x), height: abs(e.y - s.y)).offset(x: min(s.x, e.x), y: min(s.y, e.y))
+                    RoundedRectangle(cornerRadius: 8).stroke(Theme.red, lineWidth: 2).frame(width: abs(e.x - s.x), height: project.kind == .audio ? r.height : abs(e.y - s.y)).offset(x: min(s.x, e.x), y: project.kind == .audio ? r.minY : min(s.y, e.y))
                 }
             }
             .contentShape(Rectangle())
@@ -366,7 +369,14 @@ struct MediaSurface: View {
                     let t: Double? = project.kind == .video ? player.time : nil
                     let pg: Int? = model.isPDF(version) ? model.page : nil
                     let a: Annotation
-                    if model.tool == .zone, moved {
+                    if project.kind == .audio {
+                        // sur le son, la position horizontale est l'instant ; une zone est un passage
+                        guard player.duration > 0 else { return }
+                        let ex = min(1, max(0, (v.location.x - r.minX) / r.width)), zone = model.tool == .zone && moved
+                        let from = zone ? min(nx, ex) : nx
+                        a = model.store.addAnnotation(versionID: version.id, kind: zone ? .zone : .pin, x: from, y: zone ? 0 : ny, w: zone ? abs(ex - nx) : 0, h: zone ? 1 : 0, time: from * player.duration)
+                        player.seek(from * player.duration)
+                    } else if model.tool == .zone, moved {
                         let ex = (v.location.x - r.minX) / r.width, ey = (v.location.y - r.minY) / r.height
                         a = model.store.addAnnotation(versionID: version.id, kind: .zone, x: min(nx, ex), y: min(ny, ey), w: abs(ex - nx), h: abs(ey - ny), time: t, page: pg)
                     } else {
@@ -387,6 +397,29 @@ struct MediaSurface: View {
             .offset(x: r.minX + a.x * r.width - 13, y: r.minY + a.y * r.height - 13)
             .onTapGesture { model.selectedAnnotation = a.id; if let t = a.time { player.seek(t) } }
             .contextMenu { Button(L.t("comments.delete"), role: .destructive) { model.store.delete(annotation: a.id); if model.selectedAnnotation == a.id { model.selectedAnnotation = nil } } }
+    }
+}
+
+/// Forme d'onde : la partie lue prend la couleur d'accent, un trait marque la tête de lecture.
+struct WaveformView: View {
+    var path: String
+    @ObservedObject var player: PlayerController
+    @State private var peaks: [Float] = []
+
+    var body: some View {
+        Canvas { ctx, size in
+            let played = player.duration > 0 ? min(1, player.time / player.duration) : 0
+            let n = max(1, Int(size.width / 4))
+            for i in 0..<n {
+                var v: Float = 0
+                if !peaks.isEmpty { let a = i * peaks.count / n, b = max(a + 1, (i + 1) * peaks.count / n); v = peaks[a..<min(b, peaks.count)].max() ?? 0 }
+                let h = max(2, CGFloat(v) * (size.height - 24))
+                let bar = Path(roundedRect: CGRect(x: CGFloat(i) * 4, y: (size.height - h) / 2, width: 2.5, height: h), cornerRadius: 1.25)
+                ctx.fill(bar, with: .color(Double(i) / Double(n) < played ? Theme.accent : Theme.text3))
+            }
+            ctx.fill(Path(CGRect(x: size.width * played - 1, y: 0, width: 2, height: size.height)), with: .color(Theme.text))
+        }
+        .task(id: path) { peaks = []; peaks = await Waveform.peaks(path: path) }
     }
 }
 
@@ -604,9 +637,10 @@ struct CommentsPanel: View {
         dictation.stop()
         if model.selectedAnnotation == nil || model.store.annotations[model.selectedAnnotation!] == nil {
             // Pas d'épingle sélectionnée : on en pose une au centre, à l'image exacte de la tête de lecture.
-            let t: Double? = p.kind == .video ? model.player.time : nil
+            let t: Double? = p.kind.isTimed ? model.player.time : nil
             let pg: Int? = model.isPDF(v) ? model.page : nil
-            let a = model.store.addAnnotation(versionID: v.id, kind: .pin, x: 0.5, y: 0.5, time: t, page: pg, text: draft)
+            let x = p.kind == .audio && model.player.duration > 0 ? min(1, model.player.time / model.player.duration) : 0.5
+            let a = model.store.addAnnotation(versionID: v.id, kind: .pin, x: x, y: 0.5, time: t, page: pg, text: draft)
             model.selectedAnnotation = a.id
         } else { model.store.addMessage(versionID: v.id, annotationID: model.selectedAnnotation, text: draft) }
         draft = ""

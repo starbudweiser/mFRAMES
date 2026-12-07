@@ -11,6 +11,11 @@ try: os.remove("/tmp/mreview-web-stop")
 except FileNotFoundError: pass
 host = subprocess.Popen([binary, "--web-demo", "90"], stdout=subprocess.PIPE, text=True, env=env)
 fails = 0
+def attendre(pg, expr, timeout=8000):      # wait_for_function évalue une chaîne dans la page, ce que la CSP interdit : on interroge de l'extérieur
+    fin = time.time() + timeout / 1000
+    while not pg.evaluate(expr):
+        if time.time() > fin: raise TimeoutError(expr)
+        pg.wait_for_timeout(100)
 def check(ok, msg):
     global fails
     print(("  OK  " if ok else "  ÉCHEC  ") + msg)
@@ -34,7 +39,7 @@ try:
         errors = []; page.on("pageerror", lambda e: errors.append(str(e)))
         page.goto(url); join(page, "Marie")
         page.wait_for_selector("#app:not(.hidden)", timeout=8000)
-        page.wait_for_function("document.querySelector('#peername').textContent.includes('Stéphan') || document.querySelector('#peername').textContent.length > 0 && document.querySelector('#peername').textContent !== '…'", timeout=10000)
+        attendre(page, "document.querySelector('#peername').textContent.includes('Stéphan') || document.querySelector('#peername').textContent.length > 0 && document.querySelector('#peername').textContent !== '…'", timeout=10000)
         wc = page.evaluate("MFCrypto.usingWebCrypto")
         check(bool(lan) != wc, "la page se charge et se connecte (chiffrement : " + ("WebCrypto" if wc else "JavaScript pur, page http du réseau local") + ")")
         page.wait_for_selector(".media img", timeout=20000)
@@ -61,7 +66,7 @@ try:
         page.evaluate("__mreview.ws.close()")
         page.wait_for_selector("#banner:not(.hidden)", timeout=5000)
         check("Connexion perdue" in page.inner_text("#banner"), "coupure : le bandeau « connexion perdue » s'affiche")
-        page.wait_for_function("document.querySelector('#peerdot').classList.contains('on')", timeout=15000)
+        attendre(page, "document.querySelector('#peerdot').classList.contains('on')", timeout=15000)
         check(True, "reconnexion automatique après la coupure")
         check(page.locator(".pin").count() == 4, "rien n'est perdu après la reconnexion")
         page.screenshot(path="/tmp/mf/web-client.png")

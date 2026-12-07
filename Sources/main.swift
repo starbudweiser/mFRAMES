@@ -42,7 +42,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--make-proxy") {
     var failures = 0
     for path in CommandLine.arguments[(i + 1)...] {
         let ext = (path as NSString).pathExtension.lowercased()
-        let kind: MediaKind = ["mp4", "mov", "m4v"].contains(ext) ? .video : ["jpg", "jpeg", "png", "tif", "tiff", "heic"].contains(ext) ? .image : ext == "pdf" ? .pdf : .design
+        let kind: MediaKind = ["mp3", "m4a", "wav", "aif", "aiff", "flac", "aac", "caf"].contains(ext) ? .audio : ["mp4", "mov", "m4v"].contains(ext) ? .video : ["jpg", "jpeg", "png", "tif", "tiff", "heic"].contains(ext) ? .image : ext == "pdf" ? .pdf : .design
         let v = ProjectVersion(id: UUID(), number: 1, path: path, proxyPath: nil, date: Date())
         let p = Project(id: UUID(), name: "essai", client: "", kind: kind, versions: [v], created: Date())
         var result: URL?; var finished = false

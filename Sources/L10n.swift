@@ -107,6 +107,7 @@ enum L {
         "version.previous": ["Version précédente", "Previous version", "Versión anterior", "Versione precedente"],
         "version.next": ["Version suivante", "Next version", "Versión siguiente", "Versione successiva"],
         "kind.video": ["Vidéo", "Video", "Vídeo", "Video"],
+        "kind.audio": ["Audio", "Audio", "Audio", "Audio"],
         "kind.image": ["Image", "Image", "Imagen", "Immagine"],
         "kind.pdf": ["PDF", "PDF", "PDF", "PDF"],
         "kind.design": ["Maquette", "Design file", "Maqueta", "Bozzetto"],

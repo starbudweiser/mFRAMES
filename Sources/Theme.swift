@@ -144,8 +144,8 @@ struct StatusPill: View {
 struct KindTile: View {
     var kind: MediaKind
     var size: CGFloat = 24
-    var color: Color { switch kind { case .video: Color(hex: 0x5e5ce6); case .image: Color(hex: 0xff9f0a); case .pdf: Color(hex: 0xff453a); case .design: Color(hex: 0x30b0c7) } }
-    var symbol: String { switch kind { case .video: "film"; case .image: "photo"; case .pdf: "doc.text"; case .design: "square.3.layers.3d" } }
+    var color: Color { switch kind { case .video: Color(hex: 0x5e5ce6); case .image: Color(hex: 0xff9f0a); case .pdf: Color(hex: 0xff453a); case .design: Color(hex: 0x30b0c7); case .audio: Color(hex: 0xb57aa8) } }
+    var symbol: String { switch kind { case .video: "film"; case .image: "photo"; case .pdf: "doc.text"; case .design: "square.3.layers.3d"; case .audio: "waveform" } }
     var body: some View {
         Image(systemName: symbol).font(.system(size: size * 0.5, weight: .semibold)).foregroundStyle(.white)
             .frame(width: size, height: size).background(RoundedRectangle(cornerRadius: size * 0.27, style: .continuous).fill(color))

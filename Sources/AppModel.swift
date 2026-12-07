@@ -201,7 +201,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
 
     func addProject(url: URL) {
         let type = UTType(filenameExtension: url.pathExtension.lowercased())
-        let kind: MediaKind = type?.conforms(to: .movie) == true ? .video : type?.conforms(to: .image) == true ? .image : type?.conforms(to: .pdf) == true ? .pdf : .design
+        let kind: MediaKind = type?.conforms(to: .audio) == true ? .audio : type?.conforms(to: .movie) == true ? .video : type?.conforms(to: .image) == true ? .image : type?.conforms(to: .pdf) == true ? .pdf : .design
         let v = ProjectVersion(id: UUID(), number: 1, path: url.path, proxyPath: nil, date: Date())
         let p = Project(id: UUID(), name: url.deletingPathExtension().lastPathComponent, client: "", kind: kind, versions: [v], created: Date())
         store.projects.append(p); store.saveProjects()
@@ -240,7 +240,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
 
     func chooseFile() {
         let panel = NSOpenPanel()
-        panel.allowedContentTypes = [.movie, .image, .pdf, .item]
+        panel.allowedContentTypes = [.movie, .audio, .image, .pdf, .item]
         panel.allowsMultipleSelection = false
         if panel.runModal() == .OK, let u = panel.url { addProject(url: u) }
     }
@@ -427,7 +427,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         if let first = infos.first, !infos.contains(where: { $0.id == selectedProjectID }) { selectedProjectID = first.id; selectedVersionID = nil }
         if selectedProjectID == nil || project == nil { selectedProjectID = store.projects.first?.id }
         if selectedVersionID == nil || version == nil || project?.versions.contains(where: { $0.id == selectedVersionID }) != true { selectedVersionID = project?.currentVersion?.id }
-        if let v = version, project?.kind == .video, !v.mediaPath.isEmpty, player.player.currentItem == nil { player.load(path: v.mediaPath) }
+        if let v = version, project?.kind.isTimed == true, !v.mediaPath.isEmpty, player.player.currentItem == nil { player.load(path: v.mediaPath) }
     }
 
     /// Un bloc reçu (fil de la session) : écrit dans le cache, avancement mis à jour sur le fil principal.
@@ -454,7 +454,7 @@ final class AppModel: ObservableObject, @preconcurrency BridgeBackend {
         transfers[id] = 1
         for i in store.projects.indices { for j in store.projects[i].versions.indices where store.projects[i].versions[j].id == id { store.projects[i].versions[j].proxyPath = url.path } }
         store.saveProjects()
-        if version?.id == id, project?.kind == .video { player.load(path: url.path) }
+        if version?.id == id, project?.kind.isTimed == true { player.load(path: url.path) }
         objectWillChange.send()
         cache.evict(maxBytes: cacheLimitGB * 1_000_000_000, keep: Set(store.projects.flatMap { $0.versions.map(\.id) }.filter { transfers[$0] != nil }.prefix(8)))
     }
@@ -543,7 +543,7 @@ final class PlayerController: ObservableObject {
 
     func load(path: String) {
         player.pause(); playing = false; time = 0
-        naturalSize = .zero
+        naturalSize = .zero; fps = 25
         guard !path.isEmpty, FileManager.default.fileExists(atPath: path) else { player.replaceCurrentItem(with: nil); duration = 0; time = 0; return }
         let item = AVPlayerItem(url: URL(fileURLWithPath: path))
         player.replaceCurrentItem(with: item)
